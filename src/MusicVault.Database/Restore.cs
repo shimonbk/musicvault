@@ -32,7 +32,7 @@ public sealed partial class Vault
             Verify(candidate);
             Migrate(candidate, true);
         }
-        else if (version is not (1 or 2 or 3 or 4))
+        else if (version is not (1 or 2 or 3 or 4 or 5))
             throw new InvalidDataException("Unsupported MusicVault backup version.");
 
         using var reference = new SqliteConnection("Data Source=:memory:");
@@ -59,9 +59,17 @@ public sealed partial class Vault
             UpgradeMatches(candidate);
         }
         UpgradeMatches(reference);
+        if (version < 5)
+        {
+            if (Schema(candidate).Replace("\r\n", "\n") != Schema(reference).Replace("\r\n", "\n"))
+                throw new InvalidDataException("Unrecognized M4 database.");
+            UpgradeRecovery(candidate);
+        }
+        UpgradeRecovery(reference);
         if (Schema(candidate).Replace("\r\n", "\n") != Schema(reference).Replace("\r\n", "\n"))
             throw new InvalidDataException("This backup does not match the MusicVault schema.");
         Verify(candidate);
+        Execute(candidate, "DELETE FROM recovery_rules; UPDATE recovery_batches SET state='Archived' WHERE state IN ('Planned','Completed','CopiedNotMoved','Running','Undoing')");
         if ((long)Scalar(candidate, "SELECT count(*) FROM preferences WHERE light IN (0,1)")! != 1 ||
             (long)Scalar(candidate, "SELECT count(*) FROM profiles WHERE active=1")! !=
             Math.Min(1L, (long)Scalar(candidate, "SELECT count(*) FROM profiles")!) ||

@@ -18,17 +18,21 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         try
         {
+            int interrupted = 0;
             var model = await Task.Run(() =>
             {
                 var path = PortableData.Prepare(AppContext.BaseDirectory);
                 session = PortableData.AcquireLock(path);
                 var vault = new Vault(path);
                 vault.InterruptAbandonedJobs();
+                interrupted = vault.ReconcileRecovery();
                 return new ShellModel(vault);
             });
             MainWindow = new MainWindow(model);
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             MainWindow.Show();
+            if (interrupted > 0)
+                MessageBox.Show(MainWindow, $"{interrupted} interrupted recovery batches require review. Open Match collection and choose Recovery and history. No actions were replayed.", "MusicVault");
         }
         catch (Exception error)
         {

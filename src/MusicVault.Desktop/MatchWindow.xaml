@@ -45,7 +45,7 @@
   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
    <Button DockPanel.Dock="Right" Content="_Cancel" x:Name="Stop" Click="Cancel" IsEnabled="False"/>
    <TextBlock x:Name="Heading" FontWeight="SemiBold" FontSize="21" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-   <TextBlock Text="Read-only preview" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource Accent}"/>
+   <Button Content="_Recovery and history…" Click="Recover" HorizontalAlignment="Right" x:Name="RecoveryButton"/>
   </DockPanel>
   <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
   <Grid x:Name="Work">

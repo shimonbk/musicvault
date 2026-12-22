@@ -177,6 +177,8 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
         using var db = vault.Open();
         if (Execute(db, "SELECT count(*) FROM scan_jobs WHERE rootId=$p0 AND state IN ('Running','Queued','Paused','Cancelling')", root.Id) > 0)
             throw new InvalidOperationException("A scan is already running on this root.");
+        if (Execute(db, "SELECT count(*) FROM recovery_batches WHERE state IN ('Running','Undoing')") > 0)
+            throw new InvalidOperationException("Wait for file recovery before scanning.");
         var job = Execute(db, "INSERT INTO scan_jobs(rootId,mode,config,state) VALUES($p0,$p1,$p2,'Queued') RETURNING id",
             root.Id, options.Mode.ToString(), JsonSerializer.Serialize(options));
         long files = 0, bytes = 0, hits = 0, errors = 0, skipped = 0;

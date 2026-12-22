@@ -16,12 +16,14 @@ public partial class MatchWindow : Window
     long cursor, memberCursor, memberLast;
     Candidate? candidateCursor;
     bool ready;
+    bool automatic;
     bool Physical => Filter.SelectedItem is MatchFilter.Extras or MatchFilter.RepeatedFiles;
     MatchRow? Row => Results.SelectedItem as MatchRow;
 
     public MatchWindow(MatchService service, string profile, bool light)
     {
         this.service = service;
+        automatic = service.Recovery.Settings().Enabled;
         InitializeComponent();
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
@@ -55,7 +57,7 @@ public partial class MatchWindow : Window
         if (active != null)
             return;
         using var source = active = new();
-        Work.IsEnabled = false;
+        Work.IsEnabled = RecoveryButton.IsEnabled = false;
         Stop.IsEnabled = true;
         Notice.Text = "Reading the index…";
         try
@@ -66,14 +68,35 @@ public partial class MatchWindow : Window
         }
         catch (OperationCanceledException) { Notice.Text = "Cancelled. Existing report retained."; }
         catch (Exception ex) { Notice.Text = ex.Message; }
-        finally { Work.IsEnabled = true; Stop.IsEnabled = false; active = null; }
+        finally { Work.IsEnabled = RecoveryButton.IsEnabled = true; Stop.IsEnabled = false; active = null; }
     }
 
     void Summary()
     {
+        RunButton.Content = automatic ? "_Run matching + auto copy" : "_Run matching";
         Score.Text = totals?.Completeness ?? "No current report";
         Counts.Text = totals is not { } t ? "Matching compares catalog requirements with the last whole-root indexes. No file actions are executed." :
             $"{t.Raw:N0} catalog rows  ·  {t.Unmapped:N0} unmapped  ·  {t.Missing:N0} absent at destination  ·  {t.Mismatched:N0} mismatched  ·  {t.Correctable:N0} correctable  ·  {t.Recoverable:N0} recoverable from fills  ·  {t.Ambiguous:N0} ambiguous or conflicting  ·  {t.Unresolved:N0} unresolved  ·  {t.Duplicates:N0} with duplicates  ·  {t.RepeatedFiles:N0} repeated files  ·  {t.Extras:N0} possible extras";
+    }
+
+    async void Recover(object sender, RoutedEventArgs e)
+    {
+        if (!ready || active != null)
+            return;
+        try
+        {
+            var dialog = new RecoveryWindow(this, service.Recovery, (MatchFilter)Filter.SelectedItem, Query.Text.Trim(), Row, saved ?? new());
+            dialog.ShowDialog();
+            automatic = service.Recovery.Settings().Enabled;
+            await Busy(async token =>
+            {
+                totals = await Task.Run(service.Totals, token);
+                Summary();
+                ResetPages();
+                await LoadPage(0);
+            });
+        }
+        catch (Exception ex) { Notice.Text = ex.Message; }
     }
 
     async void RunMatch(object s, RoutedEventArgs e)
@@ -87,6 +110,15 @@ public partial class MatchWindow : Window
             IProgress<long> progress = new Progress<long>(n => { if (active?.Token == token) Notice.Text = $"Compared {n:N0} destinations…"; });
             totals = await Task.Run(() => service.Run(settings, token, progress.Report), token);
             saved = settings;
+            try
+            {
+                if (await Task.Run(() => service.Recovery.Automatic(token), token) is { } result)
+                {
+                    MessageBox.Show(this, result.State + " · " + result.Detail, "Automatic recovery");
+                    totals = await Task.Run(() => service.Recovery.Refresh(settings, token), token);
+                }
+            }
+            catch (System.IO.IOException ex) { MessageBox.Show(this, ex.Message, "Automatic recovery"); totals = service.Totals(); }
             Summary();
             ResetPages();
             await LoadPage(0);

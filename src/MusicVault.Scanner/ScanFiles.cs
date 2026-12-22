@@ -40,6 +40,8 @@ public sealed class ScanControl : IDisposable
 
 public static class ScanFiles
 {
+    public const string RecoveryFolder = ".MusicVault-Recovery";
+    public static bool Managed(string path) => path.Split('\\', '/').Contains(RecoveryFolder, StringComparer.OrdinalIgnoreCase);
     public static bool IsUnder(string parent, string child)
     {
         var relative = Path.GetRelativePath(parent, child);
@@ -93,7 +95,7 @@ public static class ScanFiles
                     yield return new(rel, issue);
                     continue;
                 }
-                if (IsUnder(data, path) || (attrs & FileAttributes.ReparsePoint) != 0 ||
+                if (Managed(path) || IsUnder(data, path) || (attrs & FileAttributes.ReparsePoint) != 0 ||
                    (options.SkipHidden && (attrs & (FileAttributes.System | FileAttributes.Hidden)) != 0) ||
                    filters.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, rel, true) ||
                         FileSystemName.MatchesSimpleExpression(pattern, Path.GetFileName(path), true)))

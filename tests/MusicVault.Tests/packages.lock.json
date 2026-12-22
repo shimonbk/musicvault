@@ -157,6 +157,7 @@
           "Microsoft.Data.Sqlite": "[10.0.16, )",
           "MusicVault.Catalog": "[1.0.0, )",
           "MusicVault.Matching": "[1.0.0, )",
+          "MusicVault.Recovery": "[1.0.0, )",
           "MusicVault.Scanner": "[1.0.0, )"
         }
       },
@@ -168,6 +169,13 @@
       },
       "musicvault.matching": {
         "type": "Project"
+      },
+      "musicvault.recovery": {
+        "type": "Project",
+        "dependencies": {
+          "MusicVault.Matching": "[1.0.0, )",
+          "MusicVault.Scanner": "[1.0.0, )"
+        }
       },
       "musicvault.scanner": {
         "type": "Project",

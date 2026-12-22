@@ -3,7 +3,7 @@ using System.Text;
 
 namespace MusicVault.Tests;
 
-public class MatchingTests : IDisposable
+public partial class MatchingTests : IDisposable
 {
     readonly string temp = Directory.CreateTempSubdirectory("mv4-").FullName;
     readonly Vault vault;
@@ -363,6 +363,11 @@ public class MatchingTests : IDisposable
                 var window = new MatchWindow(matches, "Test", false) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
                 window.Show();
                 window.UpdateLayout();
+                var recovery = new RecoveryWindow(window, Recovery, MatchFilter.All, "", null, new()) { Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+                recovery.Show();
+                recovery.UpdateLayout();
+                Assert.False(((System.Windows.Controls.Button)recovery.FindName("Apply")).IsEnabled);
+                recovery.Close();
                 var button = (System.Windows.Controls.Button)window.FindName("RunButton");
                 var grid = (System.Windows.Controls.DataGrid)window.FindName("Results");
                 var frame = new System.Windows.Threading.DispatcherFrame();

@@ -27,7 +27,7 @@ public sealed class ShellModel
     public bool HasRoot => Selected != null;
     public string Title => Active?.Name ?? "Create your first profile";
     public string Summary => CanImport ? $"{Scope}  Page {previous.Count + 1}  ·  {Rows.Count:N0} reference rows" :
-        HasRoot ? "Collection and fills paths are read-only. Select a catalog to import." : "Add a catalog folder to import CSV files.";
+        HasRoot ? "Use Match collection for recovery. Select a catalog to import." : "Add a catalog folder to import CSV files.";
     public string ThemeLabel => Light ? "Dark theme" : "Light theme";
     long Id => Active?.Id ?? throw new InvalidOperationException("Create a profile first.");
     public MatchService Matcher => vault.Matches(Id);

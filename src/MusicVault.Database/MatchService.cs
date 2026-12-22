@@ -15,6 +15,7 @@ public sealed record MatchRow(long Id, string Destination, string Status, string
 
 public sealed partial class MatchService(Vault vault, long profile)
 {
+    public Vault.RecoveryService Recovery => new(vault, profile);
     sealed record Coverage(StorageRoot Root, long Job, string State);
     static SqliteCommand Command(SqliteConnection db, SqliteTransaction? tx, string sql, params object[] args)
     {

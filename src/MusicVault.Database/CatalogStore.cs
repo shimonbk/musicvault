@@ -31,7 +31,8 @@ public sealed partial class CatalogStore(Vault vault, long profile, long rootId)
         }))
         {
             token.ThrowIfCancellationRequested();
-            files.Add(Path.GetRelativePath(root, file));
+            if (!ScanFiles.Managed(file))
+                files.Add(Path.GetRelativePath(root, file));
         }
         files.Sort(StringComparer.OrdinalIgnoreCase);
         return files;

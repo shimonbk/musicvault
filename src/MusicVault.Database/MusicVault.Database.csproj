@@ -14,6 +14,7 @@
     <ProjectReference Include="..\MusicVault.Catalog\MusicVault.Catalog.csproj" />
     <ProjectReference Include="..\MusicVault.Scanner\MusicVault.Scanner.csproj" />
     <ProjectReference Include="..\MusicVault.Matching\MusicVault.Matching.csproj" />
+    <ProjectReference Include="..\MusicVault.Recovery\MusicVault.Recovery.csproj" />
   </ItemGroup>
 
 </Project>

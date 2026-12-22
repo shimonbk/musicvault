@@ -286,6 +286,12 @@ public sealed class ScannerTests : IDisposable
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
+                DROP TABLE recovery_events;
+                DROP TABLE recovery_batches;
+                DROP TABLE recovery_rules;
+                DROP TRIGGER recovery_new;
+                DROP TRIGGER recovery_choice;
+                DROP TABLE recovery_versions;
                 DROP TRIGGER invalidate_on_scan;
                 DROP TRIGGER invalidate_new_root;
                 DROP TRIGGER invalidate_root;

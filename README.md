@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M4 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. All file actions are previews.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M5 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
 
 ## Run the development build
 
@@ -22,6 +22,8 @@ The first command restores locked dependencies, builds Release and runs the test
 
 6. Choose **Match collection** and **Run matching**. Review the profile totals, scan coverage and ranked sources. See the [M4 matching guide and review](docs/review-m4.md) for policies and filters.
 
+7. Open **Recovery and history** from the matching report. Preview one file or all filtered rows, review the source, destination and backup paths, then confirm. Read the [recovery guide and M5 review](docs/review-m5.md) before using it.
+
 ## Backup and restore
 
 **Back up database** saves a dated, integrity-checked SQLite snapshot in Data/DbBackups beside the executable. It includes all profiles, paths, imported records, theme preferences, scan history, file digests and the latest matching report. Store a copy of the finished .db file outside the build directory before cleaning or replacing it. Treat backups as private. They contain paths and catalog data in plaintext.
@@ -32,7 +34,9 @@ Restore requires a functioning MusicVault session. If the original database prev
 
 ## Safety and scope
 
-MusicVault never writes to collection files or edits tags. M4 has no file rename or move actions. Future corrections to matched files require explicit approval for a CSV-directed rename or move with rename. Metadata must be preserved.
+Scanning and matching leave music bytes and tags unchanged. Recovery defaults to copy. Correctly placed verified files are protected. CSV-directed name and location changes require approval. Automatic copying is off by default. If enabled it runs after manual matching for missing destinations only.
+
+Preserve the .MusicVault-Recovery folders inside your roots. They hold originals and undo material. Database backups contain the recovery history but no audio. Restoring the database disables automatic recovery and archives old execution permissions.
 
 Use disposable fixtures in development. A failed refresh rolls back the entire selected catalog root. Missing CSVs keep their rows until explicitly forgotten. Build cleanup can erase the portable Data folder.
 
