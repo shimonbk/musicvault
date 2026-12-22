@@ -9,10 +9,10 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A03 | Quoted fields, Unicode, alternate delimiters/encodings | M2 | ReorderedHeadersAndRawQuotedValues covers delimiters, UTF-8, UTF-16 LE/BE and Windows-1252/1255 |
 | A04 | Incremental add/change/move/delete/offline/cancel | M2 | SkipForceMoveMissingAndOffline and InvalidRowsAreDiagnosedAndCancellationIsAtomic cover local fixtures. NAS testing pending |
 | A05 | Alternative/all-required conflicting editions | M2 | RequiredConflictsAndAlternativeSelection covers required scope and conflicts. Physical completeness awaits matching |
-| A06 | All hash algorithms and detection | M3 | Pending. Known-answer tests, ambiguity handling, override and cache separation |
+| A06 | All hash algorithms and detection | M3 | [M3](review-m3.md) covers all 31 default providers, variable BLAKE2 examples, ambiguous fields, overrides and cache keys. More large-file and external interoperability testing remains |
 | A07 | 5M expected entries | M9 | Pending. Import/match without memory exhaustion, record metrics |
 | A08 | 20M indexed entries | M9 | Pending. Stable database, paged UI, measured p95 filters and memory |
-| A09 | Unchanged and modified files | M3 | Pending. Valid cache reuse; changed files invalidated; forced rehash works |
+| A09 | Unchanged and modified files | M3 | [Scanner tests](../tests/MusicVault.Tests/ScannerTests.cs) cover changed files, locked files, forced rehash with preserved timestamps and partial cache hits |
 | A10 | CRC-only with different size | M4 | Pending. Discovery not incorrectly filtered; auto recovery blocked |
 | A11 | Rename, move, both, case-only | M5 | Pending. Correct proposed action, verified destination, journal, safe undo |
 | A12 | Multiple roots and custom mapping | M2 | LongestPrefixExplicitRootsCombinedAndCollision covers mappings and duplicate prefixes. Profile isolation covered in M1 |
@@ -22,7 +22,7 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A16 | Archive matrix | M6 | Pending. ZIP/ZIP64/RAR4/RAR5/7z, solid/encrypted/header-encrypted/multipart/nested fixtures; report exact unsupported variants as failures or documented gaps |
 | A17 | Incorrect password/missing part/corrupt archive | M6 | Pending. Distinct statuses, no false missing/verified, secrets redacted |
 | A18 | Malicious paths/archive expansion | M6 | Pending. No escape from authorized roots, enforced quotas, safe cleanup |
-| A19 | NAS disconnect during scan/copy | M9 | Pending. Preserve snapshots/source, partial state and resumability |
+| A19 | NAS disconnect during scan/copy | M9 | Offline local root and explicit checkpoint restart covered. Real NAS disconnect testing pending |
 | A20 | Crash at every recovery transition | M5 | Pending. Correct journal reconciliation, no silent data loss or duplicate destructive action |
 | A21 | Disk full, access denied, changed source, target race | M5 | Pending. Fail closed, preserve original and report |
 | A22 | Extras and empty folder cleanup | M5 | Pending. Preview, revalidate, no permanent deletion by default |

@@ -96,7 +96,7 @@ public static class Manifest
     static string Check(string role, string value, bool sample)
     {
         var pair = value.Split(':', 2);
-        if (pair.Length == 2)
+        if (pair.Length == 2 && pair[0].ToUpperInvariant() is not ("HEX" or "DEC" or "BASE32" or "BASE64"))
         {
             var tag = Name(pair[0]);
             if (!Lengths.ContainsKey(tag) || (role != "HASH" && tag != role))
@@ -108,10 +108,10 @@ public static class Manifest
             role = "CRC32";
         bool generic = role == "HASH";
         var length = generic ? 0 : Lengths[role];
-        bool base32 = role == "TTH" && value.Length == 39 && value.ToUpperInvariant().All(c => c is >= 'A' and <= 'Z' or >= '2' and <= '7');
+        value = DigestText.Canonical(role, value, length);
         bool size = generic ? value.Length is >= 4 and <= 128 :
             role is "BLAKE2B" or "BLAKE2S" ? value.Length <= length : value.Length == length;
-        if (!base32 && (!size || value.Length == 0 || value.Length % 2 != 0 || !value.All(Uri.IsHexDigit)))
+        if (!size || value.Length == 0 || value.Length % 2 != 0 || !value.All(Uri.IsHexDigit))
             throw new InvalidDataException($"Invalid {role} digest syntax or length");
         return (generic ? "?" : role) + ":" + value.ToUpperInvariant();
     }

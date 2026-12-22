@@ -30,6 +30,7 @@ public sealed class ShellModel
         HasRoot ? "Collection and fills paths are read-only. Select a catalog to import." : "Add a catalog folder to import CSV files.";
     public string ThemeLabel => Light ? "Dark theme" : "Light theme";
     long Id => Active?.Id ?? throw new InvalidOperationException("Create a profile first.");
+    public ScanService Scanner => vault.Scans(Id);
     public CatalogStore Store => CanImport ? new(vault, Id, Selected!.Id) : throw new InvalidOperationException("Select a catalog root.");
 
     public ShellModel(Vault vault)

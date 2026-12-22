@@ -22,7 +22,9 @@ public partial class App : Application
             {
                 var path = PortableData.Prepare(AppContext.BaseDirectory);
                 session = PortableData.AcquireLock(path);
-                return new ShellModel(new Vault(path));
+                var vault = new Vault(path);
+                vault.InterruptAbandonedJobs();
+                return new ShellModel(vault);
             });
             MainWindow = new MainWindow(model);
             ShutdownMode = ShutdownMode.OnMainWindowClose;

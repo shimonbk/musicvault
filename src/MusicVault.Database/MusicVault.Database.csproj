@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MusicVault.Catalog\MusicVault.Catalog.csproj" />
+    <ProjectReference Include="..\MusicVault.Scanner\MusicVault.Scanner.csproj" />
   </ItemGroup>
 
 </Project>

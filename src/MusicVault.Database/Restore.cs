@@ -32,7 +32,7 @@ public sealed partial class Vault
             Verify(candidate);
             Migrate(candidate, true);
         }
-        else if (version is not (1 or 2))
+        else if (version is not (1 or 2 or 3))
             throw new InvalidDataException("Unsupported MusicVault backup version.");
 
         using var reference = new SqliteConnection("Data Source=:memory:");
@@ -45,6 +45,13 @@ public sealed partial class Vault
             UpgradeCatalog(candidate);
         }
         UpgradeCatalog(reference);
+        if (version < 3)
+        {
+            if (Schema(candidate).Replace("\r\n", "\n") != Schema(reference).Replace("\r\n", "\n"))
+                throw new InvalidDataException("Unrecognized M2 database.");
+            UpgradeScanner(candidate);
+        }
+        UpgradeScanner(reference);
         if (Schema(candidate).Replace("\r\n", "\n") != Schema(reference).Replace("\r\n", "\n"))
             throw new InvalidDataException("This backup does not match the MusicVault schema.");
         Verify(candidate);

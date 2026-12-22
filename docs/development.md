@@ -10,7 +10,7 @@ Use local SQLite with WAL for the preview. Validate migrations, backup consisten
 
 ## M1 foundation
 
-See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. M2 adds [catalog previews and mapping](review-m2.md) in MusicVault.Catalog, with incremental persistence in MusicVault.Database. Next is the M3 read-only scanner and checksum registry.
+See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. M2 adds [catalog previews and mapping](review-m2.md) in MusicVault.Catalog, with incremental persistence in MusicVault.Database. M3 adds the [scanner, checksum registry, cache and jobs](review-m3.md). M4 will match indexed content to catalog expectations.
 
 ## Later milestones
 

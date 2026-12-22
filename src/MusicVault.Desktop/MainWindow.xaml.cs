@@ -134,6 +134,11 @@ public partial class MainWindow : Window
             await Run(model.Delete);
     }
 
+    void OpenScanner(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ScanWindow(model.Scanner, model.Roots, model.Selected, model.Scope, model.Light) { Owner = this };
+        dialog.ShowDialog();
+    }
     async void Add(object sender, RoutedEventArgs e)
     {
         var kind = Enum.Parse<RootKind>((string)((Button)sender).Tag);
