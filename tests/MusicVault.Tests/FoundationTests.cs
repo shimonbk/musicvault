@@ -3,6 +3,10 @@ using System.Windows.Media;
 
 namespace MusicVault.Tests;
 
+[CollectionDefinition("Desktop shell", DisableParallelization = true)]
+public sealed class DesktopShellCollection { }
+
+[Collection("Desktop shell")]
 public sealed class FoundationTests : IDisposable
 {
     readonly string temp = Directory.CreateTempSubdirectory("mv-test-").FullName;
@@ -228,7 +232,9 @@ public sealed class FoundationTests : IDisposable
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(20)));
+        // The full two-theme scenario also opens the archive explorer and import wizard.
+        // Keep individual UI readiness checks above independent of the outer deadlock guard.
+        Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "The desktop shell did not finish both theme passes.");
         Assert.Null(error);
     }
 
