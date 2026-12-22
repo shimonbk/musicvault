@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M1 development build manages profiles, imports CSV metadata and backs up or restores its database. Scanning, content verification and music-file operations are future milestones.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M2 development build manages profiles, previews and incrementally imports CSV trees, resolves reference paths, tracks edition groups and backs up or restores its database. Scanning, content verification and music-file operations are future milestones.
 
 ## Run the development build
 
@@ -14,7 +14,7 @@ Use a writable local folder on Windows x64 with PowerShell and the .NET 10 SDK. 
 The first command restores locked dependencies, builds Release and runs the tests. The second repeats the checks and starts WPF. You can also open MusicVault.sln in a .NET 10 capable IDE.
 
 1. Enter a profile name in the sidebar and choose **Create**.
-2. Choose **+ Catalog**, select the repository's **samples** folder, then select **Import CSV tree**. Expect 50 reference rows. The importer accepts headerless filename, byte length, eight hex digits and relative directory.
+2. Choose **+ Catalog**, select the repository's **samples** folder, then select **Import CSV tree**. Review the first 20 rows, select **Check entire root**, then **Import root**. Expect 50 reference rows. See the [M2 import guide](docs/review-m2.md) for column mappings, path rules and alternatives.
 3. Add collection or fills folders to save their paths. **Make first** raises the selected folder's priority within its type. Only catalog roots can be imported.
 4. Select another profile to switch. **Duplicate** copies configured roots into a new named profile with an empty catalog. Removing a root or deleting a profile removes its database records only.
 
@@ -28,8 +28,8 @@ Restore requires a functioning MusicVault session. If the original database prev
 
 ## Safety and scope
 
-MusicVault never writes to collection files or edits tags. M1 has no file rename or move actions. Future corrections to matched files require explicit approval for a CSV-directed rename or move with rename. Metadata must be preserved.
+MusicVault never writes to collection files or edits tags. M2 has no file rename or move actions. Future corrections to matched files require explicit approval for a CSV-directed rename or move with rename. Metadata must be preserved.
 
-Use disposable fixtures in development. A CSV import replaces that source in one transaction. Earlier CSVs can remain committed after a later failure. Removed CSVs are not reconciled yet. Build cleanup can erase the portable Data folder.
+Use disposable fixtures in development. A failed refresh rolls back the entire selected catalog root. Missing CSVs keep their rows until explicitly forgotten. Build cleanup can erase the portable Data folder.
 
-See the [review and test evidence](docs/review-m1.md), [development plan](docs/development.md) and [acceptance tracker](docs/acceptance.md).
+See the [M2 review and test evidence](docs/review-m2.md), [development plan](docs/development.md) and [acceptance tracker](docs/acceptance.md).

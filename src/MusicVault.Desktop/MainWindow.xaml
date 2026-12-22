@@ -3,6 +3,7 @@
  Width="1180" Height="750" MinWidth="830" MinHeight="590" WindowStartupLocation="CenterScreen"
  Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource Ink}">
  <Window.Resources>
+  <Style TargetType="TreeViewItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
   <Style TargetType="Button">
    <Setter Property="Padding" Value="11,5"/>
    <Setter Property="Margin" Value="0,3,6,3"/>
@@ -106,19 +107,34 @@
              Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
      <TextBlock Text="{DynamicResource ShellReferencecatalog}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
     </DockPanel>
-    <DataGrid Grid.Row="5" ItemsSource="{Binding Rows}" AutomationProperties.Name="{DynamicResource ShellReferencemetadata}">
+    <DockPanel Grid.Row="5">
+     <TextBlock DockPanel.Dock="Top" Text="{Binding Totals}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Muted}"/>
+     <DockPanel DockPanel.Dock="Left" Width="225" Margin="0,0,8,0">
+      <WrapPanel DockPanel.Dock="Bottom">
+       <Button Click="AllSources" Content="All"/>
+       <Button Click="BackTree" Content="←" AutomationProperties.Name="Previous catalogs"/>
+       <Button Click="MoreTree" Content="→" AutomationProperties.Name="Next catalogs"/>
+      </WrapPanel>
+      <Button DockPanel.Dock="Bottom" x:Name="ForgetButton" IsEnabled="False" Click="Forget" Content="Forget missing CSV"/>
+      <TextBlock DockPanel.Dock="Top" x:Name="TreePage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+      <TreeView x:Name="CatalogTree" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" BorderBrush="{DynamicResource Line}" SelectedItemChanged="FilterTree" AutomationProperties.Name="Physical catalogs"/>
+     </DockPanel>
+     <DataGrid ItemsSource="{Binding Rows}" AutomationProperties.Name="{DynamicResource ShellReferencemetadata}">
      <DataGrid.Columns>
       <DataGridTextColumn Header="{DynamicResource ShellFilename}" Binding="{Binding Filename}" Width="2*" MinWidth="160"/>
       <DataGridTextColumn Header="{DynamicResource ShellBytes}" Binding="{Binding Bytes}" Width="108"/>
-      <DataGridTextColumn Header="{DynamicResource ShellChecksum}" FontFamily="Cascadia Mono, Consolas" Binding="{Binding Checksum}" Width="98"/>
+      <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="170"/>
+      <DataGridTextColumn Header="Proposed destination" Binding="{Binding Destination}" Width="240"/>
+      <DataGridTextColumn Header="{DynamicResource ShellChecksum}" FontFamily="Cascadia Mono, Consolas" Binding="{Binding Digests}" Width="170"/>
       <DataGridTextColumn Header="{DynamicResource ShellDirectory}" Binding="{Binding Directory}" Width="*" MinWidth="135"/>
       <DataGridTextColumn Header="{DynamicResource ShellCatalog}" Binding="{Binding Catalog}" Width="*" MinWidth="115"/>
      </DataGrid.Columns>
     </DataGrid>
+    </DockPanel>
     <DockPanel Grid.Row="6" Margin="0,8,0,0">
      <Button DockPanel.Dock="Right" Click="Next" Content="{DynamicResource ShellNext}" IsEnabled="{Binding CanNext}"/>
      <Button DockPanel.Dock="Right" Click="Previous" Content="{DynamicResource ShellPrevious}" IsEnabled="{Binding CanPrevious}"/>
-     <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+     <TextBlock Text="{Binding Summary}" ToolTip="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
    </Grid>
   </Grid>

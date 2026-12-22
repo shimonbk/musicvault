@@ -26,11 +26,11 @@ public sealed class ShellModel
     public bool HasProfile => Active != null;
     public bool HasRoot => Selected != null;
     public string Title => Active?.Name ?? "Create your first profile";
-    public string Summary => CanImport ? $"Page {previous.Count + 1}  ·  {Rows.Count:N0} reference rows" :
+    public string Summary => CanImport ? $"{Scope}  Page {previous.Count + 1}  ·  {Rows.Count:N0} reference rows" :
         HasRoot ? "Collection and fills paths are read-only. Select a catalog to import." : "Add a catalog folder to import CSV files.";
     public string ThemeLabel => Light ? "Dark theme" : "Light theme";
     long Id => Active?.Id ?? throw new InvalidOperationException("Create a profile first.");
-    CatalogStore Store => CanImport ? new(vault, Id, Selected!.Id) : throw new InvalidOperationException("Select a catalog root.");
+    public CatalogStore Store => CanImport ? new(vault, Id, Selected!.Id) : throw new InvalidOperationException("Select a catalog root.");
 
     public ShellModel(Vault vault)
     {
@@ -49,18 +49,41 @@ public sealed class ShellModel
         Choose(Roots.FirstOrDefault(r => r.Id == root) ?? Roots.FirstOrDefault());
     }
 
+    public List<SourceInfo> Sources { get; private set; } = [];
+    public string Scope { get; private set; } = "";
+    public string Totals { get; private set; } = "";
+    public void Filter(string scope)
+    {
+        previous.Clear();
+        Scope = scope;
+        Page(0);
+    }
+    public void Forget(long id)
+    {
+        Store.ForgetMissing(id);
+        Choose(Selected);
+    }
     public void Choose(StorageRoot? root)
     {
         previous.Clear();
         Rows = [];
         CanNext = false;
         Selected = root;
+        Sources = [];
+        Totals = "";
+        Scope = "";
+        if (CanImport)
+        {
+            Sources = Store.Sources();
+            var t = Store.Totals();
+            Totals = $"Profile  ·  {t.Raw:N0} rows  ·  {t.Destinations:N0} required paths  ·  {t.Conflicts:N0} conflicts  ·  {t.Collisions:N0} spelling collisions  ·  {t.DuplicateContent:N0} repeated signatures  ·  {t.Unmapped:N0} unmapped";
+        }
         Page(0);
     }
 
     void Page(long after)
     {
-        var rows = CanImport ? Store.Page(after, 251) : [];
+        var rows = CanImport ? Store.Page(after, 251, Scope) : [];
         CanNext = rows.Count > 250;
         Rows = rows.Take(250).ToList();
         cursor = after;

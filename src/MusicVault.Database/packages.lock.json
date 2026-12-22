@@ -47,6 +47,9 @@
         "dependencies": {
           "SQLitePCLRaw.core": "2.1.14"
         }
+      },
+      "musicvault.catalog": {
+        "type": "Project"
       }
     }
   }

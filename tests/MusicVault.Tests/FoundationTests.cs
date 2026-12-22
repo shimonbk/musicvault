@@ -169,6 +169,11 @@ public sealed class FoundationTests : IDisposable
             {
                 var model = new ShellModel(new Vault(Database));
                 SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+                model.Create("UI", false);
+                var catalog = Folder("demo");
+                File.Copy(Path.Combine(AppContext.BaseDirectory, "demo_songs.csv"), Path.Combine(catalog, "demo.csv"));
+                model.Add(RootKind.Catalog, catalog);
+                model.Import(default, _ => { });
                 foreach (var expected in new[] { "#FF111318", "#FFF2F5FA" })
                 {
                     var window = new MainWindow(model) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
@@ -183,7 +188,7 @@ public sealed class FoundationTests : IDisposable
                     var waited = System.Diagnostics.Stopwatch.StartNew();
                     timer.Tick += (_, _) =>
                     {
-                        if (toggle.IsEnabled || waited.Elapsed.TotalSeconds > 5)
+                        if ((toggle.IsEnabled && ((SolidColorBrush)window.Background).Color.ToString() != expected) || waited.Elapsed.TotalSeconds > 5)
                             frame.Continue = false;
                     };
                     timer.Start();
@@ -191,6 +196,25 @@ public sealed class FoundationTests : IDisposable
                     timer.Stop();
                     Assert.True(toggle.IsEnabled);
                     Assert.NotEqual(expected, ((SolidColorBrush)window.Background).Color.ToString());
+                    var store = model.Store;
+                    var wizard = new ImportWizard(store, store.Discover(default), store.Sources(), store.Rules(), store.Targets, model.Light)
+                    {
+                        ShowInTaskbar = false,
+                        ShowActivated = false,
+                        Opacity = 0
+                    };
+                    wizard.Show();
+                    wizard.UpdateLayout();
+                    var preview = (System.Windows.Controls.DataGrid)wizard.FindName("Sample");
+                    var until = new System.Windows.Threading.DispatcherFrame();
+                    var check = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+                    waited.Restart();
+                    check.Tick += (_, _) => { if (preview.Items.Count > 0 || waited.Elapsed.TotalSeconds > 4) until.Continue = false; };
+                    check.Start();
+                    System.Windows.Threading.Dispatcher.PushFrame(until);
+                    check.Stop();
+                    Assert.Equal(20, preview.Items.Count);
+                    wizard.Close();
                     window.Close();
 
                 }

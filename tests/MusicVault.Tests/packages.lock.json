@@ -138,10 +138,14 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "musicvault.catalog": {
+        "type": "Project"
+      },
       "musicvault.database": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite": "[10.0.16, )"
+          "Microsoft.Data.Sqlite": "[10.0.16, )",
+          "MusicVault.Catalog": "[1.0.0, )"
         }
       },
       "musicvault.desktop": {

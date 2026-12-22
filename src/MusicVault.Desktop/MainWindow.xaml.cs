@@ -49,6 +49,12 @@ public partial class MainWindow : Window
             DataContext = model;
             Profiles.SelectedItem = model.Active;
             Roots.SelectedItem = model.Selected;
+            if (displayed != model.Sources)
+            {
+                displayed = model.Sources;
+                treeOffset = 0;
+                RenderTree();
+            }
             foreach (var root in model.Roots)
                 if (root.Availability == "Unknown")
                     CheckRoot(root);
@@ -86,7 +92,7 @@ public partial class MainWindow : Window
 
     async void Switch(object sender, SelectionChangedEventArgs e)
     {
-        if (binding || busy || Profiles.SelectedItem is not Profile profile)
+        if (binding || busy || Profiles.SelectedItem is not Profile profile || profile.Id == model.Active?.Id)
             return;
         ProfileName.Clear();
         await Run(() => model.Switch(profile));
@@ -94,7 +100,7 @@ public partial class MainWindow : Window
 
     async void Choose(object sender, SelectionChangedEventArgs e)
     {
-        if (binding || busy || Roots.SelectedItem is not StorageRoot root)
+        if (binding || busy || Roots.SelectedItem is not StorageRoot root || root.Id == model.Selected?.Id)
             return;
         await Run(() => model.Choose(root));
     }
@@ -144,24 +150,112 @@ public partial class MainWindow : Window
             await Run(model.Remove);
     }
 
+    List<SourceInfo>? displayed;
+    int treeOffset;
+
+    void RenderTree()
+    {
+        CatalogTree.Items.Clear();
+        ForgetButton.IsEnabled = false;
+        var folders = new Dictionary<string, TreeViewItem>();
+        var counts = new Dictionary<string, (int Files, long Rows)>();
+        foreach (var item in model.Sources)
+        {
+            for (var parent = Path.GetDirectoryName(item.Source); !string.IsNullOrEmpty(parent); parent = Path.GetDirectoryName(parent))
+            {
+                var key = parent + "\\";
+                var total = counts.GetValueOrDefault(key);
+                counts[key] = (total.Files + 1, total.Rows + item.Count);
+            }
+        }
+        foreach (var source in model.Sources.Skip(treeOffset).Take(100))
+        {
+            string folder = "";
+            ItemsControl parent = CatalogTree;
+            foreach (var part in (Path.GetDirectoryName(source.Source) ?? "").Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            {
+                folder += part + "\\";
+                if (!folders.TryGetValue(folder, out var node))
+                {
+                    node = new TreeViewItem { Header = $"{part}  ·  {counts[folder].Files} CSVs  ·  {counts[folder].Rows:N0}", Tag = folder, IsExpanded = true };
+                    folders.Add(folder, node);
+                    parent.Items.Add(node);
+                }
+                parent = node;
+            }
+            var state = source.Available ? source.Policy.ToString() : "Missing";
+            var label = $"{Path.GetFileNameWithoutExtension(source.Source)}  ·  {source.Count:N0}  ·  {state} {source.Note}";
+            parent.Items.Add(new TreeViewItem
+            {
+                Header = label,
+                Tag = source,
+                ToolTip = $"{source.Source}\n{source.Group}   {source.Note}\nGeneration {source.Generation}\n{source.Format}"
+            });
+        }
+        foreach (var folder in folders.Values)
+            folder.SetResourceReference(ForegroundProperty, "Ink");
+        TreePage.Text = $"{model.Sources.Count} catalogs  ·  page {treeOffset / 100 + 1}";
+    }
+
+    async void FilterTree(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (busy || binding || e.NewValue is not TreeViewItem node)
+            return;
+        ForgetButton.IsEnabled = node.Tag is SourceInfo { Available: false };
+        var scope = node.Tag is SourceInfo source ? source.Source : (string)node.Tag;
+        await Run(() => model.Filter(scope));
+    }
+
+    async void Forget(object sender, RoutedEventArgs e)
+    {
+        if (CatalogTree.SelectedItem is TreeViewItem { Tag: SourceInfo source } &&
+            Confirm($"Remove reference rows for missing catalog {source.Source}? Music files are unaffected."))
+            await Run(() => model.Forget(source.Id));
+    }
+
+    async void AllSources(object sender, RoutedEventArgs e)
+    {
+        RenderTree();
+        await Run(() => model.Filter(""));
+    }
+    void BackTree(object sender, RoutedEventArgs e)
+    {
+        treeOffset = Math.Max(0, treeOffset - 100);
+        RenderTree();
+    }
+    void MoreTree(object sender, RoutedEventArgs e)
+    {
+        if (treeOffset + 100 < model.Sources.Count)
+        {
+            treeOffset += 100;
+            RenderTree();
+        }
+    }
+
     async void Import(object sender, RoutedEventArgs e)
     {
         using var source = new CancellationTokenSource();
         cancellation = source;
         Stop.IsEnabled = true;
-        IProgress<string> progress = new Progress<string>(p =>
+        var store = model.Store;
+        List<string>? files = null;
+        Dictionary<string, ImportOptions>? rules = null;
+        Dictionary<long, string>? targets = null;
+        await Run(() =>
         {
-            if (cancellation == source)
-                Status.Text = "Importing " + p;
+            rules = store.Rules();
+            targets = store.Targets;
+            files = store.Discover(source.Token);
         });
-        string message = "";
-        await Run(() => message = $"Imported {model.Import(source.Token, progress.Report):N0} reference rows.");
-        if (message.Length > 0)
-            Status.Text = message;
         Stop.IsEnabled = false;
         cancellation = null;
+        if (files == null)
+            return;
+        var wizard = new ImportWizard(store, files, model.Sources, rules!, targets!, model.Light) { Owner = this };
+        if (wizard.ShowDialog() == true && wizard.Result is { } r)
+            await Run(() => model.Choose(model.Selected),
+                $"{r.Rows:N0} rows · {r.Parsed} parsed · {r.Skipped} unchanged · {r.Moved} moved · {r.Missing} missing · {r.Conflicts} paths to review");
     }
-
     void Cancel(object sender, RoutedEventArgs e) => cancellation?.Cancel();
     async void Next(object sender, RoutedEventArgs e) => await Run(model.Next);
     async void Previous(object sender, RoutedEventArgs e) => await Run(model.Previous);

@@ -47,10 +47,14 @@
           "SQLitePCLRaw.core": "2.1.14"
         }
       },
+      "musicvault.catalog": {
+        "type": "Project"
+      },
       "musicvault.database": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite": "[10.0.16, )"
+          "Microsoft.Data.Sqlite": "[10.0.16, )",
+          "MusicVault.Catalog": "[1.0.0, )"
         }
       }
     }

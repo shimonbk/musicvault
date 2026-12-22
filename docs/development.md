@@ -4,13 +4,13 @@ The initial baseline uses the 0.1 source preview and the v1.0 requirements revis
 
 ## Architecture decisions
 
-Keep WPF on .NET 10 for the Windows shell. Keep storage independent of WPF so tests can exercise real SQLite transactions without a window. MusicVault.Database currently owns both CSV parsing and persistence. Extract the streaming parser into MusicVault.Catalog when alternate formats are introduced. Add shared models and policies to MusicVault.Core when they have consumers.
+Keep WPF on .NET 10 for the Windows shell. Keep storage independent of WPF so tests can exercise real SQLite transactions without a window. MusicVault.Catalog owns the streaming parser and path resolver. MusicVault.Database owns SQLite persistence. Add shared models and policies to MusicVault.Core when they have consumers.
 
 Use local SQLite with WAL for the preview. Validate migrations, backup consistency and large indexes before relying on it for persistent collections. Treat all imported paths as untrusted metadata. Future filesystem changes require a separate reviewed plan, revalidation and a durable journal. Keep tests on synthetic files.
 
 ## M1 foundation
 
-See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. Next, implement M2 parser previews and mapping with synthetic fixtures.
+See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. M2 adds [catalog previews and mapping](review-m2.md) in MusicVault.Catalog, with incremental persistence in MusicVault.Database. Next is the M3 read-only scanner and checksum registry.
 
 ## Later milestones
 

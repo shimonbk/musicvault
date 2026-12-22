@@ -1,0 +1,80 @@
+<Window x:Class="MusicVault.ImportWizard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Import catalogs" WindowStartupLocation="CenterOwner"
+ Width="1090" Height="770" MinWidth="800" MinHeight="570" FontFamily="Segoe UI" FontSize="13"
+ Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource Ink}">
+ <Window.Resources>
+  <Style TargetType="Button"><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,6"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="Margin" Value="0,4,12,8"/><Setter Property="Padding" Value="5"/></Style>
+  <Style TargetType="TextBox"><Setter Property="Margin" Value="0,4,12,8"/><Setter Property="Padding" Value="5"/></Style>
+ </Window.Resources>
+ <DockPanel Margin="18">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+   <TextBlock Text="Import catalogs" FontSize="22" FontWeight="SemiBold"/>
+   <TextBlock Text="Metadata only   /   No collection files will be changed" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+   <Button DockPanel.Dock="Right" Content="Cancel" Click="Cancel"/>
+   <Button DockPanel.Dock="Right" x:Name="Commit" Content="Import root" Click="Import"/>
+   <Button DockPanel.Dock="Right" x:Name="Verify" Content="Check entire root" Click="ValidateAll"/>
+   <CheckBox x:Name="Force" Content="Force reimport" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
+  </DockPanel>
+  <TextBox DockPanel.Dock="Bottom" x:Name="Message" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" BorderThickness="0"
+      Height="74" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsReadOnly="True" AutomationProperties.Name="Import review"/>
+  <Grid x:Name="Controls">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="225"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <DockPanel Margin="0,0,12,8">
+    <TextBlock x:Name="Found" DockPanel.Dock="Top" Margin="0,0,0,6" Foreground="{DynamicResource Muted}"/>
+    <ListBox x:Name="Files" SelectionChanged="SelectFile" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}"
+             BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Catalog paths"/>
+   </DockPanel>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions><RowDefinition Height="3*" MinHeight="160"/><RowDefinition Height="Auto"/><RowDefinition Height="2*" MinHeight="95"/></Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel>
+      <UniformGrid Columns="3">
+       <StackPanel><TextBlock Text="Delimiter"/><ComboBox x:Name="Separator" AutomationProperties.Name="Delimiter"/></StackPanel>
+       <StackPanel><TextBlock Text="Encoding"/><ComboBox x:Name="EncodingBox" AutomationProperties.Name="Encoding"/></StackPanel>
+       <StackPanel><TextBlock Text="Header"/><ComboBox x:Name="Header" AutomationProperties.Name="Header"/></StackPanel>
+      </UniformGrid>
+      <TextBlock Text="Columns in file order  ·  leave blank to detect  ·  use - to ignore a column" TextWrapping="Wrap"/>
+      <TextBox x:Name="Columns" AutomationProperties.Name="Columns" ToolTip="NAME,BYTES,CRC32,DIR   or   DIR,NAME,BYTES,MD5,SHA256,-"/>
+      <TextBlock Text="Example   NAME,BYTES,CRC32,DIR   or   DIR,NAME,BYTES,MD5,SHA256,-" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel><TextBlock Text="Path layout"/><ComboBox x:Name="Mode" AutomationProperties.Name="Path layout"/></StackPanel>
+       <StackPanel Grid.Column="1"><TextBlock Text="Collection root"/><ComboBox x:Name="Target" DisplayMemberPath="Value" SelectedValuePath="Key" AutomationProperties.Name="Collection root"/></StackPanel>
+      </Grid>
+      <TextBlock Text="Prefix rules, one per line   ·   input => output   or   input => root ID|output" TextWrapping="Wrap"/>
+      <TextBox x:Name="RulesBox" AcceptsReturn="True" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Path rules"/>
+      <WrapPanel Margin="0,0,0,8">
+       <CheckBox x:Name="Sensitive" Content="Case sensitive" Foreground="{DynamicResource Ink}" Margin="0,0,18,0"/>
+       <CheckBox x:Name="Normalize" Content="Normalize Unicode for lookup" Foreground="{DynamicResource Ink}"/>
+      </WrapPanel>
+      <UniformGrid Columns="3">
+       <StackPanel><TextBlock Text="Edition policy"/><ComboBox x:Name="Policy" AutomationProperties.Name="Edition policy"/></StackPanel>
+       <StackPanel><TextBlock Text="Alternative group"/><TextBox x:Name="Group" AutomationProperties.Name="Alternative group"/></StackPanel>
+       <StackPanel><TextBlock Text="Apply settings to"/><ComboBox x:Name="Scope" AutomationProperties.Name="Settings scope"/></StackPanel>
+      </UniformGrid>
+     </StackPanel>
+    </ScrollViewer>
+    <WrapPanel Grid.Row="1" Margin="0,4">
+     <Button Content="Preview and apply settings" Click="Preview"/>
+     <Button Content="Inherit settings" Click="Reset"/>
+    </WrapPanel>
+    <DataGrid Grid.Row="2" x:Name="Sample" IsReadOnly="True" AutoGenerateColumns="False" Margin="0,0,0,8"
+              Background="{DynamicResource Panel}" RowBackground="{DynamicResource Panel}" Foreground="{DynamicResource Ink}"
+              GridLinesVisibility="None" HeadersVisibility="Column" AutomationProperties.Name="First 20 records">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="#" Binding="{Binding Record}"/>
+      <DataGridTextColumn Header="Filename" Binding="{Binding Filename}" Width="150"/>
+      <DataGridTextColumn Header="Bytes" Binding="{Binding Bytes}"/>
+      <DataGridTextColumn Header="Checksum evidence" Binding="{Binding Checksums}" Width="170"/>
+      <DataGridTextColumn Header="Review" Binding="{Binding Status}" Width="170"/>
+      <DataGridTextColumn Header="Destination" Binding="{Binding Path.Display}" Width="SizeToCells"/>
+      <DataGridTextColumn Header="Original fields" Binding="{Binding Raw}" Width="SizeToCells"/>
+     </DataGrid.Columns>
+    </DataGrid>
+   </Grid>
+  </Grid>
+ </DockPanel>
+</Window>

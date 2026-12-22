@@ -30,7 +30,7 @@ public sealed partial class Vault
         this.path = path;
         using var db = Open();
         var version = (long)Scalar(db, "PRAGMA user_version")!;
-        if (version > 1)
+        if (version > 2)
             throw new InvalidDataException("A newer MusicVault version is required.");
         if (version == 0)
         {
@@ -43,6 +43,10 @@ public sealed partial class Vault
             }
             Migrate(db, existing);
         }
+        if (version == 1)
+            Backup();
+        if (version < 2)
+            UpgradeCatalog(db);
         Execute(db, "PRAGMA journal_mode=WAL");
     }
 
@@ -246,6 +250,12 @@ public sealed partial class Vault
     public void RemoveRoot(long profile, long id)
     {
         using var db = Open();
+        if ((long)Scalar(db, """
+            SELECT count(*) FROM manifests m JOIN manifests other ON other.edition=m.edition COLLATE NOCASE
+            JOIN roots a ON a.id=m.rootId JOIN roots b ON b.id=other.rootId
+            WHERE a.profile=$p0 AND b.profile=$p0 AND a.id=$p1 AND b.id<>a.id AND m.policy=1 AND other.policy=2
+            """, profile, id)! > 0)
+            throw new InvalidOperationException("Reassign alternative editions in other roots before deleting their selected catalog.");
         Execute(db, "DELETE FROM roots WHERE profile=$p0 AND id=$p1", profile, id);
     }
 
