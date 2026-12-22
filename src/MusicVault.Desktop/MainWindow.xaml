@@ -1,0 +1,12 @@
+<Window x:Class="MusicVault.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="MusicVault — Development preview" Width="1200" Height="760" MinWidth="800" MinHeight="500" Background="#111318" Foreground="#EDF0F5" FontFamily="Segoe UI">
+ <Window.Resources><Style TargetType="Button"><Setter Property="Background" Value="#69A0FF"/><Setter Property="Foreground" Value="#111318"/><Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="0,0,8,0"/></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#20242D"/><Setter Property="Foreground" Value="#EDF0F5"/><Setter Property="Padding" Value="6"/></Style></Window.Resources>
+ <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <StackPanel Background="#191C23"><TextBlock Text="MusicVault" FontSize="24" FontWeight="SemiBold" Margin="20" Foreground="#69A0FF"/><TextBlock Text="CATALOG MANAGER" Margin="20,10" Foreground="#929BAA"/><TextBlock Text="Reference library" Margin="20,10"/><TextBlock Text="Development preview" Margin="20,10" Foreground="#929BAA"/></StackPanel>
+ <Grid Grid.Column="1" Margin="24"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <TextBlock Text="Reference catalog" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,20"/>
+ <DockPanel Grid.Row="1" Margin="0,0,0,12"><Button DockPanel.Dock="Right" Content="Browse" Click="Browse"/><TextBox x:Name="Root"/></DockPanel>
+ <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12"><Button x:Name="ImportButton" Content="Import CSV tree" Click="Import"/><Button Content="Cancel" Click="Cancel"/><Button Content="Previous" Click="Previous"/><Button Content="Next" Click="Next"/><TextBlock x:Name="Count" VerticalAlignment="Center"/></StackPanel>
+ <DataGrid x:Name="Rows" Grid.Row="3" IsReadOnly="True" AutoGenerateColumns="True" Background="#20242D" RowBackground="#20242D" AlternatingRowBackground="#191C23" Foreground="#EDF0F5" BorderBrush="#303640" EnableRowVirtualization="True" EnableColumnVirtualization="True" CanUserAddRows="False"/>
+ <TextBlock x:Name="Status" Grid.Row="4" Margin="0,12,0,0" Foreground="#929BAA" Text="Ready" TextWrapping="Wrap"/>
+ </Grid></Grid>
+</Window>
