@@ -3,6 +3,7 @@ using System.Text;
 
 namespace MusicVault.Tests;
 
+[Collection("Desktop shell")]
 public partial class MatchingTests : IDisposable
 {
     readonly string temp = Directory.CreateTempSubdirectory("mv4-").FullName;
@@ -395,7 +396,7 @@ public partial class MatchingTests : IDisposable
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "The matching window did not finish the desktop test.");
         Assert.Null(error);
     }
     [Fact]

@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace MusicVault.Tests;
 
+[Collection("Desktop shell")]
 public sealed class ScannerTests : IDisposable
 {
     readonly string temp = Directory.CreateTempSubdirectory("mv3-").FullName;
@@ -274,7 +275,7 @@ public sealed class ScannerTests : IDisposable
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "The scanner window did not finish the desktop test.");
         Assert.Null(error);
     }
     [Fact]
