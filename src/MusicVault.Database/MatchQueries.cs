@@ -76,7 +76,7 @@ public sealed partial class MatchService
             _ => "1"
         };
         using var cmd = Command(db, null, $"""
-            SELECT m.entry,e.destination,m.status,m.flags,e.bytes,e.digests,coalesce(a.path,''),coalesce(c.path,''),
+            SELECT m.entry,e.destination,m.status,m.flags,e.bytes,e.digests,coalesce(a.path,''),coalesce(c.path,(SELECT chain FROM archive_entries WHERE id=-m.chosen),''),
                 m.candidates,m.memberships,m.preview,m.evidence,e.source,f.size,
                 coalesce((SELECT group_concat(algorithm||':'||hex(digest)||' [job '||originJob||']','; ')
                     FROM file_hashes WHERE file=m.actual),''),m.manual,m.chosen
@@ -195,7 +195,7 @@ public sealed partial class MatchService
         using var db = vault.Open();
         using var tx = db.BeginTransaction();
         var policy = Policy(db, tx, profile, entry);
-        var observed = Observations(db, tx, "WHERE x.profile=$p0 AND x.id=$p1", profile, file).Single();
+        var observed = file < 0 ? ArchiveCandidates(db, tx, policy).Single(x => x.Id == file) : Observations(db, tx, "WHERE x.profile=$p0 AND x.id=$p1", profile, file).Single();
         var choice = policy.Evaluate(observed);
         if (choice == null || choice.ReviewOnly || choice.ExactPath || policy.Target.Unavailable)
             throw new InvalidOperationException("Only a different source matching the size and all provided digests can be selected.");

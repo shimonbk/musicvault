@@ -46,6 +46,8 @@ public sealed class CandidateOrder : IComparer<Candidate>
         if (order == 0)
             order = x.Priority.CompareTo(y.Priority);
         if (order == 0)
+            order = (x.Source == "Archive").CompareTo(y.Source == "Archive");
+        if (order == 0)
             order = string.CompareOrdinal(x.Path, y.Path);
         return order != 0 ? order : x.File.Id.CompareTo(y.File.Id);
     }
@@ -196,7 +198,7 @@ public sealed class MatchPolicy
         if (!eligible && !(file.Kind == "Collection" && sameSize && !exact))
             return null;
         var complete = expected.All(k => actual.GetValueOrDefault(k.Key) == k.Value);
-        var action = exact ? "At destination" : file.Kind == "Fills" ? "Fill" : Discrepancy(file.Path);
+        var action = exact ? "At destination" : file.Kind == "Archive" ? "Extract copy • archive preserved" : file.Kind == "Fills" ? "Fill" : Discrepancy(file.Path);
         var evidence = Verify(file).Evidence;
         if (!eligible)
             evidence = "Correction only · " + evidence;
@@ -254,7 +256,7 @@ public sealed class CandidateSummary(MatchPolicy policy)
             return;
         }
         Compatible++;
-        if (c.Source == "Fills")
+        if (c.Source is "Fills" or "Archive")
             Fill = true;
         if (c.Source == "Collection" && !c.ExactPath && CandidateOrder.Instance.Compare(c, Correction) < 0)
             Correction = c;

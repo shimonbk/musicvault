@@ -134,6 +134,14 @@ public partial class MainWindow : Window
             await Run(model.Delete);
     }
 
+    void OpenArchives(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            new ArchiveWindow(this, model.Archives, model.Selected).ShowDialog();
+        }
+        catch (Exception ex) { Status.Text = ex.Message; }
+    }
     void OpenMatches(object sender, RoutedEventArgs e)
     {
         var dialog = new MatchWindow(model.Matcher, model.Title, model.Light) { Owner = this };

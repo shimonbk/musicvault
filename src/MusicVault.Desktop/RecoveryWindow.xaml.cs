@@ -120,13 +120,13 @@ public partial class RecoveryWindow : Window
             Summary.Text = preview.Summary;
             Apply.IsEnabled = true;
             Notice.Text = action == RecoveryAction.HardLink ? "Hard links share mutable file content. Editing one changes every linked path." :
-                "Review each destination. Originals remain in recovery storage until you decide otherwise.";
+                preview.Items.Any(i => i.ArchiveId != 0) ? "Archive entries are extracted as copies. Source archives are preserved." : "Review each destination. Originals remain in recovery storage until you decide otherwise.";
         });
     }
     void ShowRow(object sender, SelectionChangedEventArgs e)
     {
         if (Rows.SelectedItem is RecoveryItem i)
-            Details.Text = $"{i.Action}   {i.Source}\nDestination   {i.Target}\nExpected   {i.Expected}\nRoot   {i.To.Path}\n{i.Digests} · SHA256 {i.Original.Sha256}\nBackup if occupied   {i.Backup}\n" +
+            Details.Text = $"{i.Description}   {i.Source}\nDestination   {i.Target}\nExpected   {i.Expected}\nRoot   {i.To.Path}\n{i.Digests} · SHA256 {i.Original.Sha256}\nBackup if occupied   {i.Backup}\n" +
               (i.Moves && !i.NativeMove ? $"Retained source   {i.Park}\n" : "") + string.Join("\n", preview?.Skipped ?? []);
     }
     async void Defer(object sender, RoutedEventArgs e)
@@ -141,7 +141,7 @@ public partial class RecoveryWindow : Window
     }
     void ShowFolders()
     {
-        Rows.ItemsSource = folders!.Select(x => new { Action = "Remove empty", Source = x.Path, Target = "", Bytes = 0, Backup = "" }).ToList();
+        Rows.ItemsSource = folders!.Select(x => new { Description = "Remove empty", Source = x.Path, Target = "", Bytes = 0, Backup = "" }).ToList();
         Summary.Text = $"{folders!.Count} empty folders · no undo";
         Apply.IsEnabled = folders.Count > 0;
     }
@@ -189,7 +189,7 @@ public partial class RecoveryWindow : Window
         var empty = folders;
         var message = history != null ? $"Undo {history}? Quarantine published copies and restore original paths?" :
             plan == null ? $"Remove {empty?.Count} empty folders permanently?" :
-            $"Apply {plan.Items[0].Action}?\n{plan.Summary}\n{Notice.Text}\n" +
+            $"Apply {string.Join(", ", plan.Items.Select(i => i.Description).Distinct())}?\n{plan.Summary}\n{Notice.Text}\n" +
             (plan.Items.Any(i => i.Occupant != null) ? "Back up and replace occupied destinations or rotate the selected files?" : "");
         if (!Approved(message))
             return;

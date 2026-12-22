@@ -30,7 +30,7 @@ public sealed partial class Vault
         this.path = path;
         using var db = Open();
         var version = (long)Scalar(db, "PRAGMA user_version")!;
-        if (version > 5)
+        if (version > 6)
             throw new InvalidDataException("A newer MusicVault version is required.");
         if (version == 0)
         {
@@ -43,7 +43,7 @@ public sealed partial class Vault
             }
             Migrate(db, existing);
         }
-        if (version is 1 or 2 or 3 or 4)
+        if (version is 1 or 2 or 3 or 4 or 5)
             Backup();
         if (version < 2)
             UpgradeCatalog(db);
@@ -53,6 +53,8 @@ public sealed partial class Vault
             UpgradeMatches(db);
         if (version < 5)
             UpgradeRecovery(db);
+        if (version < 6)
+            UpgradeArchives(db);
         Execute(db, "PRAGMA journal_mode=WAL");
     }
 

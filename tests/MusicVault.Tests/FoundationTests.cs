@@ -181,6 +181,11 @@ public sealed class FoundationTests : IDisposable
                     window.UpdateLayout();
                     Assert.Equal(expected, ((SolidColorBrush)window.Background).Color.ToString());
                     Assert.Equal("Reference catalog", window.FindResource("ShellReferencecatalog"));
+                    var archives = new ArchiveWindow(window, model.Archives, null) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+                    archives.Show();
+                    archives.UpdateLayout();
+                    Assert.Equal("5", ((System.Windows.Controls.TextBox)archives.FindName("Depth")).Text);
+                    archives.Close();
                     var toggle = (System.Windows.Controls.Button)window.FindName("ThemeButton");
                     toggle.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                     var frame = new System.Windows.Threading.DispatcherFrame();

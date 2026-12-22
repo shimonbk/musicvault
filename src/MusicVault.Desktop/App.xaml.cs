@@ -24,6 +24,7 @@ public partial class App : Application
                 var path = PortableData.Prepare(AppContext.BaseDirectory);
                 session = PortableData.AcquireLock(path);
                 var vault = new Vault(path);
+                ArchiveWorkspace.Cleanup(System.IO.Path.GetDirectoryName(path)!);
                 vault.InterruptAbandonedJobs();
                 interrupted = vault.ReconcileRecovery();
                 return new ShellModel(vault);

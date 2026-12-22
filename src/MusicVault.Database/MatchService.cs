@@ -141,6 +141,12 @@ public sealed partial class MatchService(Vault vault, long profile)
     {
         if (!policy.Resolved)
             yield break;
+        foreach (var entry in ArchiveCandidates(db, tx, policy))
+        {
+            token.ThrowIfCancellationRequested();
+            if (policy.Evaluate(entry) is { } archive)
+                yield return archive;
+        }
         foreach (var file in ReadFiles(db, tx, """
             file_hashes a INDEXED BY ix_hash_find CROSS JOIN match_files x ON x.id=a.file
             JOIN scan_files f ON f.id=x.id WHERE x.profile=$p0 AND a.algorithm=$p1 AND a.digest=$p2 AND a.version=$version
@@ -228,6 +234,7 @@ public sealed partial class MatchService(Vault vault, long profile)
                 """, profile, JsonSerializer.Serialize(options));
             List<string> notes = [];
             var coverage = Index(db, tx, roots, notes, token);
+            CheckArchives(db, tx, notes, token);
             var incomplete = Execute(db, tx, """
                 SELECT count(*) FROM manifests m JOIN roots r ON r.id=m.rootId
                 WHERE r.profile=$p0 AND m.policy<>2 AND (m.available=0 OR m.settings='')

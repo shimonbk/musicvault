@@ -58,6 +58,18 @@
         "resolved": "10.0.16",
         "contentHash": "bu1jJucgnXHL1SYdQhNoIc996eWpeq8VibqDpXvd2k31/jpSpBCJHk+ABh78tI0OuUcPtMv0ZX9apZS0h70P8w=="
       },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      },
+      "musicvault.archives": {
+        "type": "Project",
+        "dependencies": {
+          "MusicVault.Recovery": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
+        }
+      },
       "musicvault.catalog": {
         "type": "Project"
       },

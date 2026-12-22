@@ -1,10 +1,10 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M5 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M6 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
 
 ## Run the development build
 
-Use a writable local folder on Windows x64 with PowerShell and the .NET 10 SDK. From the repository root run the following commands. The first restore requires NuGet access.
+Use a writable local folder on Windows x64 with PowerShell and the .NET 10 SDK. Archive processing and the archive tests require the [64-bit 7-Zip distribution](https://www.7-zip.org/download.html) version 26.06 or newer in Program Files. From the repository root run the following commands. The first restore requires NuGet access.
 
 ~~~powershell
 .\build.ps1
@@ -20,9 +20,11 @@ The first command restores locked dependencies, builds Release and runs the test
 
 5. Choose **Scan and jobs**. Start with **Quick** for metadata or **Incremental** for catalog-selected checksums. See the [scanner guide and M3 review](docs/review-m3.md) for scopes, cache behavior, permissions and restart options.
 
-6. Choose **Match collection** and **Run matching**. Review the profile totals, scan coverage and ranked sources. See the [M4 matching guide and review](docs/review-m4.md) for policies and filters.
+6. For archive sources, open **Archives**, select a collection or fills root and choose **Verify contents**. See the [archive guide and M6 matrix](docs/review-m6.md) for password handling, staging limits and optional test fixtures.
 
-7. Open **Recovery and history** from the matching report. Preview one file or all filtered rows, review the source, destination and backup paths, then confirm. Read the [recovery guide and M5 review](docs/review-m5.md) before using it.
+7. Choose **Match collection** and **Run matching**. Review the profile totals, scan coverage and ranked sources. See the [M4 matching guide and review](docs/review-m4.md) for policies and filters.
+
+8. Open **Recovery and history** from the matching report. Preview one file or all filtered rows, review the source, destination and backup paths, then confirm. Read the [recovery guide and M5 review](docs/review-m5.md) before using it.
 
 ## Backup and restore
 
@@ -30,7 +32,7 @@ The first command restores locked dependencies, builds Release and runs the test
 
 **Restore database** opens a file picker. Choose a trusted, standalone MusicVault .db backup. Review the profile and row counts. Confirming replaces the entire live database. The app saves a verified snapshot of the previous state first and reports its path. To undo, select that snapshot using **Restore database**. Cancelling leaves the live database alone. Allow free space for the staged copy, safety backup and database journal.
 
-Restore requires a functioning MusicVault session. If the original database prevents startup, preserve its entire Data folder and use a fresh application directory to restore a known good snapshot. Backups contain no music or source CSV files.
+Restore requires a functioning MusicVault session. If the original database prevents startup, preserve its entire Data folder and use a fresh application directory to restore a known good snapshot. Backups contain no music or source CSV files. They include archive paths, content hashes and Windows-protected password blobs. Restore clears saved archive passwords, custom archive settings and the in-memory password cache. Re-enter credentials as needed.
 
 ## Safety and scope
 

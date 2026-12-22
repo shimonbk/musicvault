@@ -57,6 +57,12 @@
         "resolved": "10.0.16",
         "contentHash": "bu1jJucgnXHL1SYdQhNoIc996eWpeq8VibqDpXvd2k31/jpSpBCJHk+ABh78tI0OuUcPtMv0ZX9apZS0h70P8w=="
       },
+      "musicvault.archives": {
+        "type": "Project",
+        "dependencies": {
+          "MusicVault.Recovery": "[1.0.0, )"
+        }
+      },
       "musicvault.catalog": {
         "type": "Project"
       },
@@ -64,6 +70,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.16, )",
+          "MusicVault.Archives": "[1.0.0, )",
           "MusicVault.Catalog": "[1.0.0, )",
           "MusicVault.Matching": "[1.0.0, )",
           "MusicVault.Recovery": "[1.0.0, )",

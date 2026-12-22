@@ -152,6 +152,8 @@ public sealed partial class Vault
                 var extra = FileAt(db, id, "", token);
                 if (extra.Kind != "Collection" || extra.Reserved || extra.Used || rules.Extras == "")
                     throw new IOException("Select an unlisted file and configure an extra folder.");
+                if (ArchiveGroup.Container(extra.Path))
+                    throw new IOException("Archive volumes are protected.");
                 CheckExtra(db, id, extra);
                 var to = ExtraRoot(rules.Extras);
                 var destination = ScanFiles.Resolve(to.Path, Path.GetRelativePath(extra.Root.Path, extra.Path));
@@ -178,7 +180,16 @@ public sealed partial class Vault
             if (action is RecoveryAction.Move or RecoveryAction.MoveRename or RecoveryAction.Rename &&
                 Scalar(db, "SELECT 1 FROM match_results WHERE profile=$p0 AND chosen=$p1 AND entry<>$p2 LIMIT 1", profile, choice.Value, id) != null)
                 throw new IOException("A second destination needs this candidate. Use Copy.");
-            var source = FileAt(db, choice.Value, e.Digests, token);
+            var archive = choice.Value < 0;
+            if (archive)
+            {
+                if (automatic || action is RecoveryAction.HardLink or RecoveryAction.Rename)
+                    throw new IOException("Archive entries require manual extraction as a copy.");
+                action = RecoveryAction.Copy;
+            }
+            var source = archive ? Archived(db, -choice.Value, e.Digests) : FileAt(db, choice.Value, e.Digests, token);
+            if (!archive && ArchiveGroup.Container(source.Path) && action != RecoveryAction.Copy)
+                throw new IOException("Archive containers can only be copied.");
             if (action is RecoveryAction.Copy or RecoveryAction.HardLink && source.Path.Equals(e.Destination, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Use explicit rename for case-only corrections.");
             if (source.Proof.Stamp.Size != e.Bytes)
@@ -207,12 +218,14 @@ public sealed partial class Vault
             if (actual != null && actual != choice && target == e.Destination)
             {
                 var old = FileAt(db, actual.Value, "", token);
+                if (ArchiveGroup.Container(old.Path))
+                    throw new IOException("Existing archive containers are protected.");
                 if (!old.Path.Equals(target, StringComparison.OrdinalIgnoreCase) || old.Proof.Sha256 == source.Proof.Sha256)
                     throw new IOException("Destination already matches or path differs.");
                 occupant = old.Proof;
                 target = old.Path;
             }
-            return new(Guid.NewGuid(), id, action, source.Root, targetRoot, source.Path, target, e.Destination, e.Digests, source.Proof, occupant, source.Reserved);
+            return new(Guid.NewGuid(), id, action, source.Root, targetRoot, source.Path, target, e.Destination, e.Digests, source.Proof, occupant, source.Reserved, ArchiveId: archive ? -choice.Value : 0);
         }
 
         public RecoveryPreview Preview(IEnumerable<long> entries, RecoveryAction action, CancellationToken token = default, bool automatic = false)
@@ -241,8 +254,9 @@ public sealed partial class Vault
             }
             if (items.Count == 0)
                 throw new IOException(skipped.FirstOrDefault() ?? "Nothing selected.");
+            using var work = items.Any(i => i.ArchiveId != 0) ? vault.Archives(profile).Workspace(token) : null;
             using var pins = new PathPins();
-            new RecoveryBatch(items, (_, _, _) => { }).Validate(pins, token);
+            new RecoveryBatch(Extract(db, items, work, token), (_, _, _) => { }).Validate(pins, token);
             var batch = Guid.NewGuid();
             if (version != Version(db))
                 throw new IOException("Report changed.");

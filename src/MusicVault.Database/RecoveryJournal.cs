@@ -27,7 +27,7 @@ public sealed partial class Vault
                 {
                     foreach (var (root, file) in new[] { (i.From, i.Source), (i.To, i.Stage), (i.To, i.Target), (i.To, i.Backup), (i.From, i.Park) })
                     {
-                        if (file == "")
+                        if (file == "" || i.ArchiveId != 0 && file == i.Source)
                             continue;
                         try
                         {
@@ -78,7 +78,7 @@ public sealed partial class Vault
             using var r = cmd.ExecuteReader();
             List<string> lines = [];
             foreach (var item in JsonSerializer.Deserialize<RecoveryItem[]>(plan)!)
-                lines.Add($"{item.Id}   {item.Action}   {item.Source} → {item.Target}\nStage / quarantine   {item.Stage}\nBackup   {item.Backup}\nRetained source   {item.Park}\n{item.Digests}\n{item.Original}\n{item.Occupant}");
+                lines.Add($"{item.Id}   {item.Description}   {item.Source} → {item.Target}\nStage / quarantine   {item.Stage}\nBackup   {item.Backup}\nRetained source   {item.Park}\n{item.Digests}\n{item.Original}\n{item.Occupant}");
             while (r.Read())
                 lines.Add($"{r.GetString(0)}   {r.GetString(1)}   {r.GetString(2)}   {r.GetString(3)}");
             return string.Join("\n", lines);
@@ -128,7 +128,8 @@ public sealed partial class Vault
                     Invalidate(db, items);
                     Execute(db, "COMMIT");
                 }
-                var engine = new RecoveryBatch(items, (i, step, proof) =>
+                using var work = !undo && items.Any(i => i.ArchiveId != 0) ? vault.Archives(profile).Workspace(token) : null;
+                var engine = new RecoveryBatch(Extract(db, items, work, token), (i, step, proof) =>
                 {
                     Execute(db, "INSERT INTO recovery_events(batch,operation,step,proof) VALUES($p0,$p1,$p2,$p3)",
                         key, i.Id.ToString(), step, JsonSerializer.Serialize(proof));

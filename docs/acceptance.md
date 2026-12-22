@@ -19,9 +19,9 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A13 | Wrong destination file | M5 | RecoveryRequiresReplacementConsentAndRefusesStaleUndo and RecoveryBackupRestoreUndoAndScanExclusion |
 | A14 | Multiple candidates / deliberate CRC collision | M4 | [M4](review-m4.md) covers priority, manual selection and conflicting secondary evidence using simulated CRC collisions |
 | A15 | Copy/move/hard link | M5 | NTFS link, timestamp and forced copy-first tests pass. Physical cross-volume run remains open |
-| A16 | Archive matrix | M6 | Pending. ZIP/ZIP64/RAR4/RAR5/7z, solid/encrypted/header-encrypted/multipart/nested fixtures; report exact unsupported variants as failures or documented gaps |
-| A17 | Incorrect password/missing part/corrupt archive | M6 | Pending. Distinct statuses, no false missing/verified, secrets redacted |
-| A18 | Malicious paths/archive expansion | M6 | Pending. No escape from authorized roots, enforced quotas, safe cleanup |
+| A16 | Archive matrix | M6 | [Archive matrix](review-m6.md) covers generated ZIP, ZIP64, 7z and pinned RAR fixtures. See listed gaps |
+| A17 | Incorrect password/missing part/corrupt archive | M6 | ArchiveEncryption, ArchiveMatrixUpstream, ArchiveMissingLastSplitVolume and ArchiveChangedAfterPreviewIsNeverPublished cover distinct states |
+| A18 | Malicious paths/archive expansion | M6 | ArchiveLimitsAndTraversal, ArchiveExpansionCancellationAndCleanup and ArchiveRejectsDevicePathsStreamsAndLinks cover refusal and cleanup |
 | A19 | NAS disconnect during scan/copy | M9 | Offline local root and explicit checkpoint restart covered. Real NAS disconnect testing pending |
 | A20 | Crash at every recovery transition | M5 | Database snapshot restart and rollback at eight replacement transitions. Physical power loss remains open |
 | A21 | Disk full, access denied, changed source, target race | M5 | Locked and changed sources, space guard and competitor race covered. Physical media exhaustion remains open |

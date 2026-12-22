@@ -202,7 +202,7 @@ public static class ProtectedFiles
             File.SetCreationTimeUtc(handle, DateTime.FromFileTimeUtc(expected.Stamp.Created));
     }
 
-    public static void Copy(string source, string stage, Proof expected, CancellationToken token)
+    public static void Copy(string source, string stage, Proof expected, CancellationToken token, bool preserveMetadata = true)
     {
         using var handle = Native.Open(source, false, false);
         using var input = new FileStream(handle, FileAccess.Read, 1);
@@ -216,6 +216,8 @@ public static class ProtectedFiles
             while ((n = input.Read(buffer, 0, 131072)) > 0)
             {
                 token.ThrowIfCancellationRequested();
+                if (input.Position > expected.Stamp.Size)
+                    throw new IOException("Source grew during copy.");
                 output.Write(buffer, 0, n);
             }
             output.Flush(true);
@@ -223,6 +225,8 @@ public static class ProtectedFiles
         finally { ArrayPool<byte>.Shared.Return(buffer, true); }
         if (ScanFiles.Inspect(source) != expected.Stamp)
             throw new IOException("Source changed while copying.");
+        if (!preserveMetadata)
+            return;
         File.SetCreationTimeUtc(output.SafeFileHandle, DateTime.FromFileTimeUtc(expected.Stamp.Created));
         File.SetLastWriteTimeUtc(output.SafeFileHandle, DateTime.FromFileTimeUtc(expected.Stamp.Modified));
         File.SetLastAccessTimeUtc(output.SafeFileHandle, DateTime.FromFileTimeUtc(expected.Access));

@@ -5,8 +5,9 @@ public enum RecoveryAction
     Copy, Rename, Move, MoveRename, HardLink, Quarantine
 }
 public sealed record RecoveryItem(Guid Id, long Entry, RecoveryAction Action, ApprovedRoot From, ApprovedRoot To,
-    string Source, string Target, string Expected, string Digests, Proof Original, Proof? Occupant, bool Reserved, bool CopyFirst = false)
+    string Source, string Target, string Expected, string Digests, Proof Original, Proof? Occupant, bool Reserved, bool CopyFirst = false, long ArchiveId = 0)
 {
+    public string Description => ArchiveId == 0 ? Action.ToString() : "Extract copy";
     public bool Moves => Action is not (RecoveryAction.Copy or RecoveryAction.HardLink);
     public bool NativeMove => Moves && !CopyFirst && ProtectedFiles.SameVolume(From, To);
     public long Bytes => Original.Stamp.Size;
@@ -66,9 +67,10 @@ public sealed class RecoveryBatch(IReadOnlyList<RecoveryItem> items, Action<Reco
         }
     }
 
-    static void Pin(RecoveryItem i, PathPins pins, bool create)
+    static void Pin(RecoveryItem i, PathPins pins, bool create, bool undo = false)
     {
-        pins.Validate(i.From, i.Source);
+        if (!undo || i.ArchiveId == 0)
+            pins.Validate(i.From, i.Source);
         pins.Validate(i.To, i.Target, create);
         pins.Validate(i.To, i.Stage, create);
         if (i.Occupant != null)
@@ -173,7 +175,7 @@ public sealed class RecoveryBatch(IReadOnlyList<RecoveryItem> items, Action<Reco
         using var pins = new PathPins();
         foreach (var i in items)
         {
-            Pin(i, pins, false);
+            Pin(i, pins, false, true);
             pins.Pin(Path.GetDirectoryName(i.Stage)!);
             Absent(i.Stage);
             Verify(i.Target, verified[i.Id]);
