@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M3 development build imports CSV catalogs and indexes collection and fills folders with read-only scans, whole-file checksums, incremental caching and persistent job history. Catalog matching and file corrections are future milestones.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M4 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. All file actions are previews.
 
 ## Run the development build
 
@@ -18,11 +18,13 @@ The first command restores locked dependencies, builds Release and runs the test
 3. Add collection or fills folders to save their paths. **Make first** raises the selected folder's priority within its type. Only catalog roots can be imported.
 4. Select another profile to switch. **Duplicate** copies configured roots into a new named profile with an empty catalog. Removing a root or deleting a profile removes its database records only.
 
-4. Choose **Scan and jobs**. Start with **Quick** for metadata or **Incremental** for catalog-selected checksums. See the [scanner guide and M3 review](docs/review-m3.md) for scopes, cache behavior, permissions and restart options.
+5. Choose **Scan and jobs**. Start with **Quick** for metadata or **Incremental** for catalog-selected checksums. See the [scanner guide and M3 review](docs/review-m3.md) for scopes, cache behavior, permissions and restart options.
+
+6. Choose **Match collection** and **Run matching**. Review the profile totals, scan coverage and ranked sources. See the [M4 matching guide and review](docs/review-m4.md) for policies and filters.
 
 ## Backup and restore
 
-**Back up database** saves a dated, integrity-checked SQLite snapshot in Data/DbBackups beside the executable. It includes all profiles, paths, imported records theme preferences, scan history and file digests. Store a copy of the finished .db file outside the build directory before cleaning or replacing it. Treat backups as private. They contain paths and catalog data in plaintext.
+**Back up database** saves a dated, integrity-checked SQLite snapshot in Data/DbBackups beside the executable. It includes all profiles, paths, imported records, theme preferences, scan history, file digests and the latest matching report. Store a copy of the finished .db file outside the build directory before cleaning or replacing it. Treat backups as private. They contain paths and catalog data in plaintext.
 
 **Restore database** opens a file picker. Choose a trusted, standalone MusicVault .db backup. Review the profile and row counts. Confirming replaces the entire live database. The app saves a verified snapshot of the previous state first and reports its path. To undo, select that snapshot using **Restore database**. Cancelling leaves the live database alone. Allow free space for the staged copy, safety backup and database journal.
 
@@ -30,7 +32,7 @@ Restore requires a functioning MusicVault session. If the original database prev
 
 ## Safety and scope
 
-MusicVault never writes to collection files or edits tags. M3 has no file rename or move actions. Future corrections to matched files require explicit approval for a CSV-directed rename or move with rename. Metadata must be preserved.
+MusicVault never writes to collection files or edits tags. M4 has no file rename or move actions. Future corrections to matched files require explicit approval for a CSV-directed rename or move with rename. Metadata must be preserved.
 
 Use disposable fixtures in development. A failed refresh rolls back the entire selected catalog root. Missing CSVs keep their rows until explicitly forgotten. Build cleanup can erase the portable Data folder.
 

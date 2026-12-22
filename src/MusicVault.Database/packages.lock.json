@@ -61,6 +61,9 @@
       "musicvault.catalog": {
         "type": "Project"
       },
+      "musicvault.matching": {
+        "type": "Project"
+      },
       "musicvault.scanner": {
         "type": "Project",
         "dependencies": {

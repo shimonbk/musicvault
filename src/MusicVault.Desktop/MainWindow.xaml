@@ -85,6 +85,7 @@
     </Grid.RowDefinitions>
     <DockPanel>
      <Button Content="☰" AutomationProperties.Name="{DynamicResource ShellToggleprofiles}" Click="Collapse" Width="40"/>
+     <Button DockPanel.Dock="Right" Content="_Match collection" IsEnabled="{Binding HasProfile}" Click="OpenMatches"/>
      <Button DockPanel.Dock="Right" Content="_Scan and jobs" IsEnabled="{Binding HasProfile}" Click="OpenScanner" Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="6,0" VerticalAlignment="Center"/>
     </DockPanel>

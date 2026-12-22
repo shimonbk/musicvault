@@ -1,0 +1,121 @@
+<Window x:Class="MusicVault.MatchWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="MusicVault · Collection matching" FontFamily="Segoe UI" FontSize="13"
+ WindowStartupLocation="CenterOwner" Width="1240" Height="845" MinWidth="880" MinHeight="650"
+ Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource Ink}">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Margin" Value="0,3,6,3"/><Setter Property="Padding" Value="11,5"/>
+   <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Box" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".45"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ComboBox"><Setter Property="Padding" Value="6,4"/><Setter Property="Margin" Value="0,3,10,3"/></Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Margin" Value="0,5,12,5"/></Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Padding" Value="6,4"/><Setter Property="Margin" Value="0,3,8,3"/>
+   <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+  </Style>
+  <Style TargetType="DataGrid">
+   <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="RowBackground" Value="{DynamicResource Panel}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Sidebar}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="IsReadOnly" Value="True"/>
+   <Setter Property="GridLinesVisibility" Value="None"/><Setter Property="HeadersVisibility" Value="Column"/>
+   <Setter Property="CanUserSortColumns" Value="False"/><Setter Property="SelectionMode" Value="Single"/>
+   <Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="RowHeight" Value="27"/>
+  </Style>
+  <Style TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="{DynamicResource Sidebar}"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+   <Setter Property="Padding" Value="4,6"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="16">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+   <Button DockPanel.Dock="Right" Content="_Cancel" x:Name="Stop" Click="Cancel" IsEnabled="False"/>
+   <TextBlock x:Name="Heading" FontWeight="SemiBold" FontSize="21" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   <TextBlock Text="Read-only preview" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource Accent}"/>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+  <Grid x:Name="Work">
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+    <RowDefinition Height="3*" MinHeight="90"/><RowDefinition Height="7"/>
+    <RowDefinition Height="Auto"/><RowDefinition Height="2*" MinHeight="80"/>
+   </Grid.RowDefinitions>
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Content="_Run matching" Click="RunMatch" x:Name="RunButton" Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
+    <WrapPanel VerticalAlignment="Center">
+     <StackPanel><TextBlock Text="Candidate discovery"/><ComboBox Width="175" x:Name="Mode" AutomationProperties.Name="Candidate discovery mode"/></StackPanel>
+     <StackPanel><TextBlock Text="Digest policy"/><ComboBox Width="130" x:Name="Policy" AutomationProperties.Name="Digest verification policy"/></StackPanel>
+     <StackPanel><TextBlock Text="Selected IDs"/><TextBox x:Name="Algorithms" Width="160" ToolTip="Example: CRC32,SHA256" AutomationProperties.Name="Selected algorithm IDs"/></StackPanel>
+     <StackPanel>
+      <CheckBox x:Name="Sensitive" Content="Case-sensitive discovery"/>
+      <CheckBox x:Name="Extensions" Content="Ignore extension for discovery"/>
+     </StackPanel>
+    </WrapPanel>
+   </DockPanel>
+   <Border Grid.Row="1" Background="{DynamicResource Sidebar}" CornerRadius="5" Margin="0,5" Padding="12,8">
+    <StackPanel>
+     <TextBlock x:Name="Score" Foreground="{DynamicResource Accent}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <TextBlock x:Name="Counts" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+   </Border>
+   <DockPanel Grid.Row="2" Margin="0,0,0,5">
+    <Button DockPanel.Dock="Right" Content="Next" Click="Next"/>
+    <Button DockPanel.Dock="Right" Content="Previous" Click="Previous"/>
+    <TextBlock DockPanel.Dock="Right" x:Name="PageNumber" VerticalAlignment="Center" Margin="8,0"/>
+    <ComboBox x:Name="Filter" Width="155" SelectionChanged="FilterChanged" AutomationProperties.Name="Results filter"/>
+    <Button DockPanel.Dock="Right" Content="_Find" Click="Find"/>
+    <TextBox x:Name="Query" ToolTip="Filter by catalog, artist, album, path or filename" AutomationProperties.Name="Search paths and catalogs" KeyDown="SearchKey"/>
+   </DockPanel>
+   <DataGrid Grid.Row="3" x:Name="Results" SelectionChanged="SelectRow" AutomationProperties.Name="Matching results">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Status" Width="150" Binding="{Binding Status}"/>
+     <DataGridTextColumn Header="Destination or listed file" Width="2*" MinWidth="230" Binding="{Binding Destination}"/>
+     <DataGridTextColumn Header="Evidence" Width="2*" MinWidth="195" Binding="{Binding Flags}"/>
+     <DataGridTextColumn Header="Sources" Width="70" Binding="{Binding Candidates}"/>
+     <DataGridTextColumn Header="Catalog" Binding="{Binding Catalog}" Width="130"/>
+     <DataGridTextColumn Header="Proposed action" Binding="{Binding Preview}" Width="210"/>
+    </DataGrid.Columns>
+   </DataGrid>
+   <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows"/>
+   <WrapPanel Grid.Row="5">
+    <Button Click="Details" Content="_Comparison"/>
+    <Button Click="Candidates" Content="Ranked _sources"/>
+    <Button Click="Memberships" Content="Catalog _rows"/>
+    <Button Click="EditionView" Content="Editions"/>
+    <Button Click="Coverage" Content="Scan coverage"/>
+    <Button x:Name="PrevSource" Click="PreviousSource" Content="←" AutomationProperties.Name="Previous sources"/>
+    <Button x:Name="NextSource" Click="MoreSources" Content="→" AutomationProperties.Name="More sources"/>
+    <Button x:Name="Pick" Content="Use for preview" Click="Choose"/>
+   </WrapPanel>
+   <TextBox Grid.Row="6" x:Name="Evidence" AcceptsReturn="True" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
+            AutomationProperties.Name="Selected evidence"/>
+   <DataGrid Grid.Row="6" x:Name="Sources" Visibility="Collapsed" AutomationProperties.Name="Ranked sources">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="85"/>
+     <DataGridTextColumn Header="Priority" Binding="{Binding Priority}" Width="65"/>
+     <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="125"/>
+     <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="2*" MinWidth="215"/>
+     <DataGridTextColumn Header="Size" Binding="{Binding Bytes}" Width="95"/>
+     <DataGridTextColumn Header="Review only" Binding="{Binding ReviewOnly}" Width="90"/>
+     <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="190"/>
+     <DataGridTextColumn Header="Job" Binding="{Binding Job}" Width="60"/>
+     <DataGridTextColumn Header="Digests" Binding="{Binding Digests}" Width="SizeToCells"/>
+    </DataGrid.Columns>
+   </DataGrid>
+  </Grid>
+ </DockPanel>
+</Window>

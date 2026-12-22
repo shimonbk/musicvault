@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicVault.Catalog", "src\M
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicVault.Scanner", "src\MusicVault.Scanner\MusicVault.Scanner.csproj", "{97CE423E-BD49-416E-B8CE-6C86BCFF5003}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MusicVault.Matching", "src\MusicVault.Matching\MusicVault.Matching.csproj", "{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,18 @@ Global
 		{97CE423E-BD49-416E-B8CE-6C86BCFF5003}.Release|x64.Build.0 = Release|Any CPU
 		{97CE423E-BD49-416E-B8CE-6C86BCFF5003}.Release|x86.ActiveCfg = Release|Any CPU
 		{97CE423E-BD49-416E-B8CE-6C86BCFF5003}.Release|x86.Build.0 = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|x64.Build.0 = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Debug|x86.Build.0 = Debug|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|x64.ActiveCfg = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|x64.Build.0 = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|x86.ActiveCfg = Release|Any CPU
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +111,6 @@ Global
 		{D2305700-E18E-46A1-8255-C857F08653B8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{D1AA630E-7680-4497-B8B9-65F2C6776479} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{97CE423E-BD49-416E-B8CE-6C86BCFF5003} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{B322581B-40B2-4CA9-A12F-0B30E0AF09B8} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

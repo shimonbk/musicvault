@@ -134,6 +134,11 @@ public partial class MainWindow : Window
             await Run(model.Delete);
     }
 
+    void OpenMatches(object sender, RoutedEventArgs e)
+    {
+        var dialog = new MatchWindow(model.Matcher, model.Title, model.Light) { Owner = this };
+        dialog.ShowDialog();
+    }
     void OpenScanner(object sender, RoutedEventArgs e)
     {
         var dialog = new ScanWindow(model.Scanner, model.Roots, model.Selected, model.Scope, model.Light) { Owner = this };
