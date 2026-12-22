@@ -4,7 +4,9 @@ using System.Windows.Media;
 namespace MusicVault.Tests;
 
 [CollectionDefinition("Desktop shell", DisableParallelization = true)]
-public sealed class DesktopShellCollection { }
+public sealed class DesktopShellCollection
+{
+}
 
 [Collection("Desktop shell")]
 public sealed class FoundationTests : IDisposable
@@ -185,6 +187,19 @@ public sealed class FoundationTests : IDisposable
                     window.UpdateLayout();
                     Assert.Equal(expected, ((SolidColorBrush)window.Background).Color.ToString());
                     Assert.Equal("Reference catalog", window.FindResource("ShellReferencecatalog"));
+                    Assert.Equal(model.Active, ((System.Windows.Controls.ComboBox)window.FindName("Profiles")).SelectedItem);
+                    static double Channel(byte value) => value <= 10 ? value / 3294.6 : Math.Pow((value / 255d + .055) / 1.055, 2.4);
+                    double Lightness(string key)
+                    {
+                        var color = ((SolidColorBrush)window.FindResource(key)).Color;
+                        return .05 + .2126 * Channel(color.R) + .7152 * Channel(color.G) + .0722 * Channel(color.B);
+                    }
+                    foreach (var background in new[] { "Sidebar", "Panel", "CanvasBrush" })
+                        foreach (var foreground in new[] { "Ink", "Muted", "Accent", "Verified", "Missing", "Correction", "Duplicate", "Extra", "Issue" })
+                        {
+                            var ratio = Lightness(background) / Lightness(foreground);
+                            Assert.True(Math.Max(ratio, 1 / ratio) >= 4.5, $"{foreground} on {background}");
+                        }
                     var archives = new ArchiveWindow(window, model.Archives, null) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
                     archives.Show();
                     archives.UpdateLayout();

@@ -12,8 +12,8 @@
    <TextBlock x:Name="Scope" DockPanel.Dock="Top" Margin="0,6" TextTrimming="CharacterEllipsis"/>
    <WrapPanel DockPanel.Dock="Top">
     <ComboBox x:Name="Actions" MinWidth="138" SelectionChanged="Reset"/>
-    <Button Content="Preview selected file" Click="Selected"/>
-    <Button Content="Preview all filtered rows" Click="Filtered"/>
+    <Button x:Name="SelectedButton" Content="Preview selected file" Click="Selected"/>
+    <Button x:Name="FilteredButton" Content="Preview all filtered rows" Click="Filtered"/>
     <Button Content="Preview empty folders" Click="Empty"/>
     <Button Content="Defer highlighted row" Click="Defer"/>
    </WrapPanel>
@@ -31,7 +31,9 @@
     </StackPanel>
    </Expander>
    <WrapPanel DockPanel.Dock="Top">
-    <ComboBox x:Name="History" Width="400"/>
+    <TextBox x:Name="HistoryQuery" Width="130" AutomationProperties.Name="Filter history by state, time or detail"/>
+    <Button Content="Filter history" Click="FilterHistory"/>
+    <ComboBox x:Name="History" SelectionChanged="HistoryChanged" Width="332"/>
     <Button Content="Inspect history" Click="Inspect"/>
     <Button Content="Preview retained backups" Click="Retention"/>
    </WrapPanel>

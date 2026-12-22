@@ -14,6 +14,8 @@ public sealed record IndexedFile(long Id, string Path, long Size, string Status,
 
 public sealed partial class ScanService(Vault vault, long profile, string data)
 {
+    public Vault Database => vault;
+    public long ProfileId => profile;
     public List<StorageRoot> Roots => vault.Roots(profile).Where(r => r.Kind != RootKind.Catalog).ToList();
 
     static SqliteCommand Cmd(SqliteConnection db, string sql, params object[] args)

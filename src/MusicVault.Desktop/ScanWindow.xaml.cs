@@ -6,6 +6,7 @@ namespace MusicVault;
 
 public partial class ScanWindow : Window
 {
+    public record ReaderSettings(int Workers, string Algorithms, string Ignore, bool Hidden, ScanMode Mode);
     sealed record Choice(string Label, StorageRoot[] Roots);
     readonly ScanService service;
     readonly long catalogRoot;
@@ -14,12 +15,13 @@ public partial class ScanWindow : Window
     long cursor;
     int revision;
     ScanControl? active;
-    public ScanWindow(ScanService service, List<StorageRoot> roots, StorageRoot? selected, string scope, bool light)
+    public ScanWindow(ScanService service, List<StorageRoot> roots, StorageRoot? selected, string scope, bool light, ScanMode? initial = null)
     {
         this.service = service;
         catalogRoot = selected?.Kind == RootKind.Catalog ? selected.Id : 0;
         catalogScope = scope;
         InitializeComponent();
+        DesktopLayout.Attach(this);
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("/MusicVault.Desktop;component/" + (light ? "Light" : "Dark") + ".xaml", UriKind.Relative)
@@ -39,7 +41,24 @@ public partial class ScanWindow : Window
         Readers.SelectedItem = 2;
         Available.Text = string.Join(", ", Checksums.Algorithms) + "\nVariable output examples: BLAKE2B/256, BLAKE2S/128";
         Mode.ItemsSource = Enum.GetValues<ScanMode>();
-        Mode.SelectedItem = ScanMode.Incremental;
+        var prefs = service.Database.Preference<ReaderSettings>("readers", service.ProfileId);
+        if (prefs != null)
+        {
+            if (Readers.Items.Contains(prefs.Workers))
+                Readers.SelectedItem = prefs.Workers;
+            Manual.Text = prefs.Algorithms;
+            Ignore.Text = prefs.Ignore;
+            HiddenItems.IsChecked = prefs.Hidden;
+        }
+        Mode.SelectedItem = initial ?? (prefs != null && Enum.IsDefined(prefs.Mode) ? prefs.Mode : ScanMode.Incremental);
+        Closed += (_, _) =>
+        {
+            try
+            {
+                service.Database.SavePreference("readers", new ReaderSettings((int)Readers.SelectedItem, Manual.Text, Ignore.Text, HiddenItems.IsChecked == true, (ScanMode)Mode.SelectedItem), service.ProfileId);
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Scan settings"); }
+        };
         if (storage.Length == 0)
         {
             StartButton.IsEnabled = false;
@@ -94,6 +113,7 @@ public partial class ScanWindow : Window
             return;
         }
         var events = Events.IsChecked == true;
+        Checkpoint.Text = $"Scope   {job.Options.Relative} {job.Options.CatalogScope}   ·   {job.Options.Workers} readers   ·   Checkpoint {(job.Options.Checkpoint == 0 ? "none" : job.Options.Checkpoint)}   ·   {job.Detail}";
         try
         {
             var rows = await Task.Run(() => service.Page(job.Id, after, events));
@@ -185,14 +205,19 @@ public partial class ScanWindow : Window
         Workspace.IsEnabled = false;
         Gate.IsEnabled = Stop.IsEnabled = true;
         var watch = Stopwatch.StartNew();
+        var elapsed = Stopwatch.StartNew();
         try
         {
+            var roots = await Task.Run(() => service.Roots.ToDictionary(r => r.Id, r => r.Path), control.Token);
             int done = 0, incomplete = 0;
             foreach (var job in jobs)
             {
                 if (control.Token.IsCancellationRequested)
                     break;
                 var options = job;
+                Queue.Text = $"Task {done + 1} / {jobs.Count}   ·   {job.Mode}   ·   {roots[job.RootId]}   ·   {jobs.Count - done - 1} queued";
+                Queue.ToolTip = string.Join(Environment.NewLine, jobs.Skip(done).Select(j => $"{j.Mode}   {roots[j.RootId]}"));
+                control.Token.ThrowIfCancellationRequested();
                 if (job.Mode != ScanMode.Quick && job.Algorithms.Length == 0)
                 {
                     Progress.Text = "Reading catalog requirements…";
@@ -209,7 +234,7 @@ public partial class ScanWindow : Window
                 {
                     if (active != control)
                         return;
-                    Progress.Text = $"Job {p.Job}  ·  {p.State}  ·  {p.Files:N0} files  ·  {p.Hits:N0} cached digests  ·  {p.Errors:N0} errors  ·  {p.Bytes / 1048576.0 / Math.Max(.01, watch.Elapsed.TotalSeconds):N1} MiB/s  ·  {watch.Elapsed:hh\\:mm\\:ss}\n{p.Detail}";
+                    Progress.Text = $"Job {p.Job}  ·  {p.State}  ·  {p.Files:N0} files  ·  {p.Hits:N0} cached digests  ·  {p.Errors:N0} errors  ·  {p.Skipped:N0} skipped  ·  {p.Bytes / 1048576.0 / Math.Max(.01, watch.Elapsed.TotalSeconds):N1} MiB/s  ·  ETA unknown  ·  {watch.Elapsed:hh\\:mm\\:ss}\n{p.Detail}";
                 });
                 var result = await Task.Run(() => service.Run(options, control, progress.Report));
                 done++;
@@ -217,7 +242,7 @@ public partial class ScanWindow : Window
                     incomplete++;
             }
             await LoadJobs();
-            Progress.Text = $"{done} of {jobs.Count} jobs ended. {incomplete} incomplete. Select a job to inspect results and errors.";
+            Progress.Text = $"{(control.Token.IsCancellationRequested ? "Cancelled. " : "")}{done} of {jobs.Count} jobs ended. {incomplete} incomplete. Select a job to inspect results and errors.";
         }
         catch (OperationCanceledException) { Progress.Text = "Cancelled."; }
         catch (Exception ex) { Progress.Text = ex.Message; }
@@ -227,6 +252,8 @@ public partial class ScanWindow : Window
             Workspace.IsEnabled = true;
             Gate.IsEnabled = Stop.IsEnabled = false;
             Gate.Content = "_Pause";
+            Queue.Text = $"Queue closed   ·   elapsed {elapsed.Elapsed:hh\\:mm\\:ss}";
+            Queue.ToolTip = null;
         }
     }
     void Cancel(object sender, RoutedEventArgs e)

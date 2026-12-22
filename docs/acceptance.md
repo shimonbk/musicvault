@@ -31,6 +31,6 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A25 | Scheduled scan when GUI closed | M8 | Pending. Correct profile, no overlapping jobs, log, safe missed-run behavior |
 | A26 | Windows 10 exact build / Windows 11 | M9 | Pending. Launch, scan, recover fixtures, themes, long paths, portable and installer upgrade |
 | A27 | Database backup/restore/migration | M1 | Covered for preview migration, rollback, verified restore, undo and invalid inputs in FoundationTests. Large and interrupted restores pending |
-| A28 | Accessibility / DPI / compact UI | M7 | Pending. Keyboard, focus, readable status and responsive UI at stated scaling |
+| A28 | Accessibility / DPI / compact UI | M7 | [M7 review](review-m7.md) covers WPF controls, theme contrast, window bounds and scaled renders. Manual screen reader, keyboard and mixed-monitor checks remain open |
 | A29 | Automatic recovery | M5 | RecoveryAutoRequiresExplicitScopeAndStrongUniqueEvidence and weak digest refusal |
 | A30 | Portable data and secrets | M1 | Partial. Local storage, alias rejection and session locking tested. Secrets and network audit pending |

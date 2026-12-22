@@ -10,7 +10,8 @@ public partial class RecoveryWindow : Window
     readonly Vault.RecoveryService service;
     readonly MatchFilter filter;
     readonly string query;
-    readonly MatchRow? row;
+    readonly MatchService.Selection? snapshot;
+    readonly long[] selected;
     readonly MatchOptions options;
     RecoveryPreview? preview;
     RecoveryHistory? undo;
@@ -21,17 +22,28 @@ public partial class RecoveryWindow : Window
         get; private set;
     }
 
-    public RecoveryWindow(MatchWindow owner, Vault.RecoveryService service, MatchFilter filter, string query, MatchRow? row, MatchOptions options)
+    public RecoveryWindow(MatchWindow owner, Vault.RecoveryService service, MatchFilter filter, string query, MatchRow? row, MatchOptions options, MatchService.Selection? snapshot = null, long[]? selected = null)
     {
         Owner = owner;
         Resources.MergedDictionaries.Add(owner.Resources);
         InitializeComponent();
+        DesktopLayout.Attach(this);
         this.service = service;
         this.filter = filter;
         this.query = query;
-        this.row = row;
+        this.snapshot = snapshot;
+        this.selected = selected ?? (row == null ? [] : [row.Id]);
         this.options = options;
         Scope.Text = $"{filter}   ·   {(query == "" ? "All results" : query)}   ·   Selected   {row?.Destination ?? "None"}";
+        if (snapshot != null)
+        {
+            Scope.Text = $"{snapshot.Label}  ·  {this.selected.Length} selected  ·  {snapshot.View.Description}";
+            Scope.ToolTip = Scope.Text;
+            SelectedButton.Content = $"Preview selected ({this.selected.Length:N0})";
+            FilteredButton.Content = $"Preview all matching ({snapshot.Count:N0})";
+            SelectedButton.IsEnabled = this.selected.Length > 0;
+            FilteredButton.IsEnabled = snapshot.Count > 0;
+        }
         Actions.ItemsSource = filter == MatchFilter.Extras ? new[] { RecoveryAction.Quarantine } :
             Enum.GetValues<RecoveryAction>().Where(a => a != RecoveryAction.Quarantine).ToArray();
         Actions.SelectedIndex = 0;
@@ -43,15 +55,43 @@ public partial class RecoveryWindow : Window
         Collection.SelectedItem = rules.Collection;
         Extra.Text = rules.Extras;
         Days.Text = rules.RetainDays.ToString();
-        LoadHistory();
+        Loaded += async (_, _) => await LoadHistory();
+        Closed += (_, _) => historyRequest++;
         Notice.Text = "Preview reads files and stores a plan. It leaves your collection unchanged.";
         Closing += (_, e) => { if (active != null) { active.Cancel(); e.Cancel = true; } };
     }
-    void LoadHistory()
+    int historyRequest;
+    async Task LoadHistory()
     {
-        var batches = service.History();
-        History.ItemsSource = batches;
-        History.SelectedItem = batches.FirstOrDefault(x => x.State == "NeedsReconciliation") ?? batches.FirstOrDefault();
+        int revision = ++historyRequest;
+        string queryText = HistoryQuery.Text.Trim();
+        try
+        {
+            var batches = await Task.Run(() => service.History().Where(x => queryText == "" ||
+                x.ToString().Contains(queryText, StringComparison.OrdinalIgnoreCase) ||
+                x.Detail.Contains(queryText, StringComparison.OrdinalIgnoreCase)).ToList());
+            if (revision != historyRequest)
+                return;
+            var previous = undo?.Id;
+            History.ItemsSource = batches;
+            if (previous is { } id)
+                History.SelectedItem = batches.FirstOrDefault(h => h.Id == id);
+            else
+                History.SelectedIndex = 0;
+            if (previous != null && History.SelectedItem == null)
+                Clear();
+        }
+        catch (Exception error) { if (revision == historyRequest) Notice.Text = "Could not read history. " + error.Message; }
+    }
+    void HistoryChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (active == null && undo != null)
+            Clear();
+    }
+    async void FilterHistory(object sender, RoutedEventArgs e)
+    {
+        Clear();
+        await LoadHistory();
     }
     void Clear()
     {
@@ -74,8 +114,9 @@ public partial class RecoveryWindow : Window
         Notice.Text = "Checking files…";
         try
         {
+            historyRequest++;
             await operation(source.Token);
-            LoadHistory();
+            await LoadHistory();
         }
         catch (OperationCanceledException) { Notice.Text = "Cancelled. Check history before retrying."; }
         catch (Exception e) { Notice.Text = e.Message; }
@@ -104,7 +145,7 @@ public partial class RecoveryWindow : Window
             Notice.Text = "Profile settings saved. Retention controls review dates only. Nothing is purged.";
         });
     }
-    async void Selected(object sender, RoutedEventArgs e) => await Plan(row == null ? [] : [row.Id]);
+    async void Selected(object sender, RoutedEventArgs e) => await Plan(selected);
     async void Filtered(object sender, RoutedEventArgs e) => await Plan(null);
     async Task Plan(long[]? ids)
     {
@@ -112,9 +153,11 @@ public partial class RecoveryWindow : Window
         var action = (RecoveryAction)Actions.SelectedItem;
         await WorkOn(async token =>
         {
-            if (filter == MatchFilter.RepeatedFiles || Changed)
+            if (MatchView.Physical(filter) && filter != MatchFilter.Extras || Changed)
                 throw new IOException("Return to matching and select a current destination or the Extras filter.");
-            preview = await Task.Run(() => service.Preview(ids ?? service.Filtered(filter, query, token), action, token), token);
+            IProgress<int> progress = new Progress<int>(n => { if (active?.Token == token) Notice.Text = $"Reviewing {n:N0} of {ids?.Length ?? snapshot?.Count ?? 0:N0}…"; });
+            preview = await Task.Run(() => service.Preview(ids ?? snapshot?.Ids(token) ?? service.Filtered(filter, query, token), action, token,
+                snapshot: snapshot?.Version, progress: n => { if (n == 1 || n % 100 == 0) progress.Report(n); }), token);
             Rows.ItemsSource = preview.Items;
             Rows.SelectedIndex = 0;
             Summary.Text = preview.Summary;
@@ -203,7 +246,8 @@ public partial class RecoveryWindow : Window
                 return;
             }
             Changed = true;
-            var result = await Task.Run(() => history != null ? service.Undo(history.Id) : service.Apply(plan!.Id, true, true, true, token), token);
+            IProgress<string> step = new Progress<string>(s => { if (active?.Token == token) Notice.Text = s; });
+            var result = await Task.Run(() => history != null ? service.Undo(history.Id) : service.Apply(plan!.Id, true, true, true, token, step.Report), token);
             Notice.Text = result.State + " · " + result.Detail;
             if (result.State != "NeedsReconciliation")
             {

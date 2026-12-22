@@ -1,10 +1,11 @@
 <Window x:Class="MusicVault.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="MusicVault" FontFamily="Segoe UI" FontSize="13"
- Width="1180" Height="750" MinWidth="830" MinHeight="590" WindowStartupLocation="CenterScreen"
+ Width="1270" Height="805" AllowDrop="True" Drop="DropRoot" DragOver="CheckDrop" MinWidth="830" MinHeight="590" WindowStartupLocation="CenterScreen"
  Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource Ink}">
  <Window.Resources>
   <Style TargetType="TreeViewItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
   <Style TargetType="Button">
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
    <Setter Property="Padding" Value="11,5"/>
    <Setter Property="Margin" Value="0,3,6,3"/>
    <Setter Property="Background" Value="{DynamicResource Panel}"/>
@@ -14,7 +15,7 @@
      <ControlTemplate TargetType="Button">
       <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Line}"
               BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
-       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+       <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Border>
       <ControlTemplate.Triggers>
        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
@@ -40,6 +41,7 @@
    <Setter Property="AlternatingRowBackground" Value="{DynamicResource Sidebar}"/>
   </Style>
   <Style TargetType="DataGridColumnHeader">
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
    <Setter Property="Padding" Value="4,6"/>
    <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -49,18 +51,22 @@
   <Border DockPanel.Dock="Bottom" Background="{DynamicResource Sidebar}" Padding="14,6">
    <DockPanel>
     <Button DockPanel.Dock="Right" x:Name="Stop" Click="Cancel" IsEnabled="False" Content="{DynamicResource ShellCancelimport}"/>
-    <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource ShellReady}"/>
+    <TextBlock x:Name="ResourcesLabel" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="6,0" />
+    <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" Text="{DynamicResource ShellReady}"/>
    </DockPanel>
   </Border>
   <Grid x:Name="Workspace">
    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Background="{DynamicResource Sidebar}" x:Name="Sidebar" Width="226" Padding="15">
-    <DockPanel>
-     <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="{DynamicResource ShellMusicVault}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" FontSize="24" Margin="0,2,0,24"/>
-      <TextBlock Text="{DynamicResource ShellPROFILES}" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
-     </StackPanel>
-     <StackPanel DockPanel.Dock="Bottom">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+     <StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,1,0,17">
+       <Viewbox Width="28" Height="28"><Grid Width="32" Height="32"><Border CornerRadius="7" Background="{DynamicResource Accent}"/><Path Data="M6,14 V18 M11,10 V22 M16,5 V27 M21,12 V20 M26,9 V23" Stroke="{DynamicResource CanvasBrush}" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Grid></Viewbox>
+       <TextBlock Text="{DynamicResource ShellMusicVault}" FontWeight="SemiBold" FontSize="22" Margin="9,0,0,0"/>
+      </StackPanel>
+      <ComboBox x:Name="Profiles" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" ItemsSource="{Binding Profiles}" DisplayMemberPath="Name" SelectionChanged="Switch" Padding="6" Margin="0,0,5,7" AutomationProperties.Name="{DynamicResource ShellProfiles}"/>
+      <Expander Header="Manage profiles" Foreground="{DynamicResource Muted}" x:Name="Manage" Margin="0,3,0,8">
+       <StackPanel>
       <TextBox x:Name="ProfileName" AutomationProperties.Name="{DynamicResource ShellProfilename}" MaxLength="80" Padding="6" Background="{DynamicResource Panel}"
                Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Ink}" BorderBrush="{DynamicResource Line}" Margin="0,10,6,4"/>
       <UniformGrid Columns="2">
@@ -70,18 +76,30 @@
        <Button Click="Delete" Content="{DynamicResource ShellDelete}" IsEnabled="{Binding HasProfile}"/>
       </UniformGrid>
       <TextBlock Text="{DynamicResource ShellProfileHint}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,16"/>
-      <Button Click="Backup" Content="{DynamicResource ShellBackupdatabase}"/>
-      <Button Click="Restore" Content="{DynamicResource RestoreDatabase}"/>
+
+       </StackPanel>
+      </Expander>
+      <StackPanel x:Name="Navigation">
+       <Button Click="Navigate" Tag="Dashboard" Content="{DynamicResource Nav0}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Catalogs" Content="{DynamicResource Nav1}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Explorer" Content="{DynamicResource Nav2}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Missing" Content="{DynamicResource Nav3}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Correctable" Content="{DynamicResource Nav4}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Fills" Content="{DynamicResource Nav5}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="RepeatedFiles" Content="{DynamicResource Nav6}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Extras" Content="{DynamicResource Nav7}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="History" Content="{DynamicResource Nav8}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Scan" Content="{DynamicResource Nav9}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="Navigate" Tag="Settings" Content="{DynamicResource Nav10}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+      </StackPanel>
+      <Separator Margin="0,10,6,8" Background="{DynamicResource Line}"/>
       <Button x:Name="ThemeButton" Click="Theme" Content="{Binding ThemeLabel}"/>
      </StackPanel>
-     <ListBox x:Name="Profiles" ItemsSource="{Binding Profiles}" DisplayMemberPath="Name" SelectionChanged="Switch"
-              AutomationProperties.Name="{DynamicResource ShellProfiles}" Background="{DynamicResource Sidebar}" Foreground="{DynamicResource Ink}" BorderThickness="0"/>
-    </DockPanel>
+    </ScrollViewer>
    </Border>
    <Grid Grid.Column="1" Margin="18,12">
     <Grid.RowDefinitions>
-     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="130" MinHeight="70"/>
-     <RowDefinition Height="8"/><RowDefinition Height="Auto"/><RowDefinition MinHeight="90"/><RowDefinition Height="Auto"/>
+     <RowDefinition Height="Auto"/><RowDefinition/>
     </Grid.RowDefinitions>
     <DockPanel>
      <Button Content="☰" AutomationProperties.Name="{DynamicResource ShellToggleprofiles}" Click="Collapse" Width="40"/>
@@ -90,6 +108,11 @@
      <Button DockPanel.Dock="Right" Content="_Scan and jobs" IsEnabled="{Binding HasProfile}" Click="OpenScanner" Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="6,0" VerticalAlignment="Center"/>
     </DockPanel>
+    <Grid x:Name="CatalogPanel" Grid.Row="1" Visibility="Collapsed">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="0"/><RowDefinition Height="Auto"/><RowDefinition x:Name="RootHeight" Height="130" MinHeight="70" MaxHeight="300"/>
+     <RowDefinition Height="8"/><RowDefinition Height="Auto"/><RowDefinition MinHeight="90"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
     <WrapPanel Grid.Row="1" Margin="0,10,0,4" IsEnabled="{Binding HasProfile}">
      <Button Click="Add" Tag="Catalog" Content="{DynamicResource ShellCatalogAdd}"/>
      <Button Click="Add" Tag="Collection" Content="{DynamicResource ShellCollectionAdd}"/>
@@ -104,7 +127,7 @@
       <DataGridTextColumn Header="{DynamicResource ShellAvailability}" Binding="{Binding Availability}" Width="108"/>
      </DataGrid.Columns>
     </DataGrid>
-    <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows"/>
+    <GridSplitter Grid.Row="3" ResizeBehavior="PreviousAndNext" VerticalAlignment="Center" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource Line}" ResizeDirection="Rows"/>
     <DockPanel Grid.Row="4" Margin="0,3,0,6">
      <Button DockPanel.Dock="Right" Click="Import" Content="{DynamicResource ShellImportCSVtree}" IsEnabled="{Binding CanImport}"
              Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
@@ -112,7 +135,7 @@
     </DockPanel>
     <DockPanel Grid.Row="5">
      <TextBlock DockPanel.Dock="Top" Text="{Binding Totals}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Muted}"/>
-     <DockPanel DockPanel.Dock="Left" Width="225" Margin="0,0,8,0">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition x:Name="CatalogWidth" Width="225" MinWidth="118" MaxWidth="450"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions><DockPanel Margin="0,0,4,0">
       <WrapPanel DockPanel.Dock="Bottom">
        <Button Click="AllSources" Content="All"/>
        <Button Click="BackTree" Content="←" AutomationProperties.Name="Previous catalogs"/>
@@ -122,7 +145,8 @@
       <TextBlock DockPanel.Dock="Top" x:Name="TreePage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
       <TreeView x:Name="CatalogTree" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" BorderBrush="{DynamicResource Line}" SelectedItemChanged="FilterTree" AutomationProperties.Name="Physical catalogs"/>
      </DockPanel>
-     <DataGrid ItemsSource="{Binding Rows}" AutomationProperties.Name="{DynamicResource ShellReferencemetadata}">
+     <GridSplitter Grid.Column="1" ResizeDirection="Columns" HorizontalAlignment="Center" Width="4" Background="{DynamicResource Line}" AutomationProperties.Name="Resize catalog tree"/>
+     <DataGrid x:Name="References" Grid.Column="2" ItemsSource="{Binding Rows}" AutomationProperties.Name="{DynamicResource ShellReferencemetadata}">
      <DataGrid.Columns>
       <DataGridTextColumn Header="{DynamicResource ShellFilename}" Binding="{Binding Filename}" Width="2*" MinWidth="160"/>
       <DataGridTextColumn Header="{DynamicResource ShellBytes}" Binding="{Binding Bytes}" Width="108"/>
@@ -132,13 +156,99 @@
       <DataGridTextColumn Header="{DynamicResource ShellDirectory}" Binding="{Binding Directory}" Width="*" MinWidth="135"/>
       <DataGridTextColumn Header="{DynamicResource ShellCatalog}" Binding="{Binding Catalog}" Width="*" MinWidth="115"/>
      </DataGrid.Columns>
-    </DataGrid>
+    </DataGrid></Grid>
     </DockPanel>
     <DockPanel Grid.Row="6" Margin="0,8,0,0">
      <Button DockPanel.Dock="Right" Click="Next" Content="{DynamicResource ShellNext}" IsEnabled="{Binding CanNext}"/>
      <Button DockPanel.Dock="Right" Click="Previous" Content="{DynamicResource ShellPrevious}" IsEnabled="{Binding CanPrevious}"/>
      <TextBlock Text="{Binding Summary}" ToolTip="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
+    </Grid>
+    <ScrollViewer Grid.Row="1" x:Name="Overview" VerticalScrollBarVisibility="Auto" Focusable="False">
+     <StackPanel Margin="0,16,8,0">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Click="ReloadOverview" Content="Refresh"/>
+       <TextBlock Text="Collection overview" FontWeight="SemiBold" FontSize="19" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="Freshness" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,3,0,13"/>
+      <Border Background="{DynamicResource Sidebar}" Padding="15,12" CornerRadius="5" Margin="0,0,6,7">
+       <StackPanel>
+        <TextBlock x:Name="Ratio" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <ProgressBar x:Name="Completeness" AutomationProperties.Name="Verified required destinations" Height="6" Margin="0,9,0,3" Background="{DynamicResource Line}" Foreground="{DynamicResource Verified}" BorderThickness="0"/>
+       </StackPanel>
+      </Border>
+      <UniformGrid Columns="3" IsEnabled="{Binding HasProfile}">
+       <Button Click="Navigate" Tag="Catalogs" AutomationProperties.Name="Catalog rows" Padding="13,8" ToolTip="Open catalog rows">
+        <StackPanel><TextBlock Text="Catalog rows" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="All" AutomationProperties.Name="Required paths" Padding="13,8" ToolTip="Open required paths">
+        <StackPanel><TextBlock Text="Required paths" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric1" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Verified" AutomationProperties.Name="Verified" Padding="13,8" ToolTip="Open verified">
+        <StackPanel><TextBlock Text="Verified" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric2" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Verified}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Missing" AutomationProperties.Name="Missing" Padding="13,8" ToolTip="Open missing">
+        <StackPanel><TextBlock Text="Missing" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric3" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Missing}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Mismatched" AutomationProperties.Name="Mismatches" Padding="13,8" ToolTip="Open mismatches">
+        <StackPanel><TextBlock Text="Mismatches" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric4" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Missing}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Correctable" AutomationProperties.Name="Correctable" Padding="13,8" ToolTip="Open correctable">
+        <StackPanel><TextBlock Text="Correctable" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric5" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Correction}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Recoverable" AutomationProperties.Name="Recoverable" Padding="13,8" ToolTip="Open recoverable">
+        <StackPanel><TextBlock Text="Recoverable" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric6" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Unresolved" AutomationProperties.Name="Unresolved" Padding="13,8" ToolTip="Open unresolved">
+        <StackPanel><TextBlock Text="Unresolved" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric7" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Issue}" Text="—"/></StackPanel>
+       </Button>
+       <Button Click="Navigate" Tag="Extras" AutomationProperties.Name="Possible extras" Padding="13,8" ToolTip="Open possible extras">
+        <StackPanel><TextBlock Text="Possible extras" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Metric8" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Extra}" Text="—"/></StackPanel>
+       </Button>
+      </UniformGrid>
+      <TextBlock Text="A file can appear in multiple categories. Completeness counts each required destination once." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+      <WrapPanel Margin="0,4,0,7">
+       <Button Content="Manage folders" Tag="Catalogs" Click="Navigate"/>
+       <Button Content="Quick scan…" Click="OpenScanner" Tag="Quick" IsEnabled="{Binding HasProfile}"/>
+       <Button Content="Full scan…" Click="OpenScanner" Tag="Full" IsEnabled="{Binding HasProfile}"/>
+       <Button Content="Incremental scan…" Click="OpenScanner" Tag="Incremental" IsEnabled="{Binding HasProfile}"/>
+      </WrapPanel>
+      <TextBlock Text="Recent scans" FontSize="16" FontWeight="SemiBold" Margin="0,6"/>
+      <DataGrid x:Name="Recent" Height="155" AutomationProperties.Name="Recent scans" MouseDoubleClick="OpenScanner">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Started UTC" Binding="{Binding Started}" Width="155"/>
+        <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="110"/>
+        <DataGridTextColumn Header="Scope" Binding="{Binding Root}" Width="*"/>
+        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="118"/>
+        <DataGridTextColumn Header="Files" Binding="{Binding Files}" Width="90"/>
+        <DataGridTextColumn Header="Errors" Binding="{Binding Errors}" Width="65"/>
+       </DataGrid.Columns>
+      </DataGrid>
+      <TextBlock x:Name="LastScope" Margin="0,7" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+     </StackPanel>
+    </ScrollViewer>
+    <ScrollViewer x:Name="SettingsPanel" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+     <StackPanel Margin="0,18,0,0">
+      <TextBlock Text="Display and workspace" FontSize="19" FontWeight="SemiBold"/>
+      <WrapPanel Margin="0,12">
+       <Button Click="Theme" Content="{Binding ThemeLabel}"/>
+       <TextBlock Text="Text size" VerticalAlignment="Center" Margin="8,0"/>
+       <ComboBox x:Name="TextSize" Width="68" Padding="5" AutomationProperties.Name="Interface font size" SelectionChanged="ChangeDisplay"/>
+       <CheckBox x:Name="Compact" Foreground="{DynamicResource Ink}" Margin="16,0" Content="Compact rows" VerticalAlignment="Center" Click="ChangeDisplay"/>
+      </WrapPanel>
+      <TextBlock Text="Use Ctrl+F in the explorer to find files. Right-click a table to show, hide or copy columns. Shift-click explorer headers to sort by more than one column." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="Database" Margin="0,24,0,7" FontSize="17" FontWeight="SemiBold"/>
+      <WrapPanel><Button Click="Backup" Content="{DynamicResource ShellBackupdatabase}"/><Button Click="Restore" Content="{DynamicResource RestoreDatabase}"/></WrapPanel>
+      <TextBlock Text="Profile settings" Margin="0,24,0,7" FontSize="17" FontWeight="SemiBold"/>
+      <WrapPanel IsEnabled="{Binding HasProfile}">
+       <Button Content="Catalog mapping" Tag="Catalogs" Click="Navigate"/>
+       <Button Content="Checksums and readers" Click="OpenScanner"/>
+       <Button Content="Matching policy" Click="OpenMatches"/>
+       <Button Content="Archive limits and passwords" Click="OpenArchives"/>
+       <Button Content="Recovery rules" Tag="History" Click="Navigate"/>
+      </WrapPanel>
+     </StackPanel>
+    </ScrollViewer>
    </Grid>
   </Grid>
  </DockPanel>

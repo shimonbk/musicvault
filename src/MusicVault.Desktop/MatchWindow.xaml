@@ -49,10 +49,25 @@
   </DockPanel>
   <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
   <Grid x:Name="Work">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="TreeWidth" Width="208" MinWidth="120" MaxWidth="430"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <DockPanel Margin="0,2,4,0">
+    <TextBlock DockPanel.Dock="Top" Text="Browse" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
+    <WrapPanel DockPanel.Dock="Top">
+     <Button Content="Expected" Tag="All" Click="ViewKind"/>
+     <Button Content="Actual" Tag="CollectionFiles" Click="ViewKind"/>
+     <Button Content="Fills index" Tag="FillFiles" Click="ViewKind"/>
+     <Button Content="Groups" Tag="RepeatedFiles" Click="ViewKind"/>
+    </WrapPanel>
+    <Button DockPanel.Dock="Top" Content="Clear folder or group" Click="ClearFolder"/>
+    <TextBlock x:Name="FolderLabel" DockPanel.Dock="Top" TextWrapping="Wrap" MaxHeight="55" Margin="0,4" Foreground="{DynamicResource Muted}"/>
+    <TreeView x:Name="Folders" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Folders or duplicate signatures" SelectedItemChanged="FolderChanged"/>
+   </DockPanel>
+   <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" ResizeDirection="Columns" Background="{DynamicResource Line}" AutomationProperties.Name="Resize hierarchy"/>
+   <Grid Grid.Column="2">
    <Grid.RowDefinitions>
     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-    <RowDefinition Height="3*" MinHeight="90"/><RowDefinition Height="7"/>
-    <RowDefinition Height="Auto"/><RowDefinition Height="2*" MinHeight="80"/>
+    <RowDefinition x:Name="FilesHeight" Height="3*" MinHeight="90"/><RowDefinition Height="7"/>
+    <RowDefinition x:Name="DetailHeight" Height="2*" MinHeight="0"/>
    </Grid.RowDefinitions>
    <DockPanel>
     <Button DockPanel.Dock="Right" Content="_Run matching" Click="RunMatch" x:Name="RunButton" Background="{DynamicResource Accent}" Foreground="{DynamicResource CanvasBrush}"/>
@@ -72,7 +87,24 @@
      <TextBlock x:Name="Counts" Margin="0,4,0,0" TextWrapping="Wrap"/>
     </StackPanel>
    </Border>
-   <DockPanel Grid.Row="2" Margin="0,0,0,5">
+   <StackPanel Grid.Row="2">
+    <Expander Header="Advanced and saved filters" Foreground="{DynamicResource Ink}" Margin="0,1,0,4">
+     <StackPanel>
+      <WrapPanel>
+       <TextBlock Text="Catalog" VerticalAlignment="Center"/><TextBox Width="150" x:Name="CatalogQuery" KeyDown="SearchKey" AutomationProperties.Name="Catalog source contains"/>
+       <TextBlock Text="Bytes" VerticalAlignment="Center"/><TextBox Width="92" x:Name="Minimum" KeyDown="SearchKey" AutomationProperties.Name="Minimum bytes"/>
+       <TextBlock Text="to" VerticalAlignment="Center"/><TextBox Width="92" x:Name="Maximum" KeyDown="SearchKey" AutomationProperties.Name="Maximum bytes"/>
+       <CheckBox x:Name="WithSource" Content="With chosen source"/>
+       <Button Content="Reset" Click="ClearView"/>
+      </WrapPanel>
+      <WrapPanel>
+       <ComboBox x:Name="Presets" IsEditable="True" Width="185" AutomationProperties.Name="Saved filter name"/>
+       <Button Content="Save filter" Click="SaveFilter"/><Button Content="Load" Click="LoadFilter"/><Button Content="Forget" Click="DeleteFilter"/>
+       <TextBlock Text="Shift-click headers to add sort keys" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+      </WrapPanel>
+     </StackPanel>
+    </Expander>
+    <DockPanel Margin="0,0,0,4">
     <Button DockPanel.Dock="Right" Content="Next" Click="Next"/>
     <Button DockPanel.Dock="Right" Content="Previous" Click="Previous"/>
     <TextBlock DockPanel.Dock="Right" x:Name="PageNumber" VerticalAlignment="Center" Margin="8,0"/>
@@ -80,18 +112,60 @@
     <Button DockPanel.Dock="Right" Content="_Find" Click="Find"/>
     <TextBox x:Name="Query" ToolTip="Filter by catalog, artist, album, path or filename" AutomationProperties.Name="Search paths and catalogs" KeyDown="SearchKey"/>
    </DockPanel>
-   <DataGrid Grid.Row="3" x:Name="Results" SelectionChanged="SelectRow" AutomationProperties.Name="Matching results">
+    <WrapPanel>
+     <Button Content="Select page" Click="SelectPage"/>
+     <Button Content="Clear selection" Click="Deselect"/>
+     <Button Content="Columns…" Click="ChooseColumns"/>
+     <Button Content="Toggle details" Click="ToggleDetails"/>
+     <TextBlock x:Name="SelectionInfo" VerticalAlignment="Center" Margin="6,0" AutomationProperties.LiveSetting="Polite"/>
+    </WrapPanel>
+   </StackPanel>
+   <DataGrid Grid.Row="3" x:Name="Results" CanUserSortColumns="True" Sorting="Sort" SelectionMode="Extended" SelectionUnit="FullRow" SelectionChanged="SelectRow" AutomationProperties.Name="Matching results">
     <DataGrid.Columns>
-     <DataGridTextColumn Header="Status" Width="150" Binding="{Binding Status}"/>
+     <DataGridTemplateColumn Header="Status" Width="158" MinWidth="157" SortMemberPath="Status">
+      <DataGridTemplateColumn.CellTemplate><DataTemplate>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Margin="5,0,7,0" FontWeight="Bold">
+         <TextBlock.Style><Style TargetType="TextBlock">
+          <Setter Property="Text" Value="•"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding Status}" Value="Verified"><Setter Property="Text" Value="✓"/><Setter Property="Foreground" Value="{DynamicResource Verified}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Missing"><Setter Property="Text" Value="−"/><Setter Property="Foreground" Value="{DynamicResource Missing}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Size mismatch"><Setter Property="Text" Value="≠"/><Setter Property="Foreground" Value="{DynamicResource Missing}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Checksum mismatch"><Setter Property="Text" Value="≠"/><Setter Property="Foreground" Value="{DynamicResource Missing}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Conflict"><Setter Property="Text" Value="!"/><Setter Property="Foreground" Value="{DynamicResource Missing}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Access error"><Setter Property="Text" Value="!"/><Setter Property="Foreground" Value="{DynamicResource Issue}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Offline"><Setter Property="Text" Value="○"/><Setter Property="Foreground" Value="{DynamicResource Issue}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Misplaced"><Setter Property="Text" Value="↗"/><Setter Property="Foreground" Value="{DynamicResource Correction}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Renamed"><Setter Property="Text" Value="↗"/><Setter Property="Foreground" Value="{DynamicResource Correction}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Rename + move"><Setter Property="Text" Value="↗"/><Setter Property="Foreground" Value="{DynamicResource Correction}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Extra"><Setter Property="Text" Value="+"/><Setter Property="Foreground" Value="{DynamicResource Extra}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Duplicate signature"><Setter Property="Text" Value="≡"/><Setter Property="Foreground" Value="{DynamicResource Duplicate}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Fills"><Setter Property="Text" Value="↓"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/></DataTrigger>
+           <DataTrigger Binding="{Binding Status}" Value="Ambiguous"><Setter Property="Text" Value="?"/><Setter Property="Foreground" Value="{DynamicResource Duplicate}"/></DataTrigger>
+           <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/></DataTrigger>
+          </Style.Triggers>
+         </Style></TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding Status}" ToolTip="{Binding Status}"/>
+       </StackPanel>
+      </DataTemplate></DataGridTemplateColumn.CellTemplate>
+     </DataGridTemplateColumn>
      <DataGridTextColumn Header="Destination or listed file" Width="2*" MinWidth="230" Binding="{Binding Destination}"/>
+     <DataGridTextColumn Header="Bytes" Binding="{Binding Size}" Width="90"/>
+     <DataGridTextColumn Header="Actual path" Binding="{Binding Actual}" Width="210"/>
+     <DataGridTextColumn Header="Actual bytes" Binding="{Binding ActualSize}" Width="105" Visibility="Collapsed"/>
+     <DataGridTextColumn Header="Expected checksums" Binding="{Binding Digests}" Width="200" FontFamily="Cascadia Mono, Consolas" Visibility="Collapsed" CanUserSort="False"/>
+     <DataGridTextColumn Header="Observed checksums" Binding="{Binding ActualHashes}" Width="200" FontFamily="Cascadia Mono, Consolas" Visibility="Collapsed" CanUserSort="False"/>
+     <DataGridTextColumn Header="Memberships" Binding="{Binding Memberships}" Width="100" Visibility="Collapsed"/>
      <DataGridTextColumn Header="Evidence" Width="2*" MinWidth="195" Binding="{Binding Flags}"/>
      <DataGridTextColumn Header="Sources" Width="70" Binding="{Binding Candidates}"/>
      <DataGridTextColumn Header="Catalog" Binding="{Binding Catalog}" Width="130"/>
-     <DataGridTextColumn Header="Proposed action" Binding="{Binding Preview}" Width="210"/>
+     <DataGridTextColumn Header="Proposed action" CanUserSort="False" Binding="{Binding Preview}" Width="210"/>
     </DataGrid.Columns>
    </DataGrid>
-   <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows"/>
-   <WrapPanel Grid.Row="5">
+   <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="{DynamicResource Line}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="Resize details"/>
+   <DockPanel Grid.Row="5" x:Name="DetailPane"><WrapPanel DockPanel.Dock="Top">
     <Button Click="Details" Content="_Comparison"/>
     <Button Click="Candidates" Content="Ranked _sources"/>
     <Button Click="Memberships" Content="Catalog _rows"/>
@@ -101,9 +175,9 @@
     <Button x:Name="NextSource" Click="MoreSources" Content="→" AutomationProperties.Name="More sources"/>
     <Button x:Name="Pick" Content="Use for preview" Click="Choose"/>
    </WrapPanel>
-   <TextBox Grid.Row="6" x:Name="Evidence" AcceptsReturn="True" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
+   <Grid><TextBox x:Name="Evidence" FontFamily="Cascadia Mono, Consolas" AcceptsReturn="True" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
             AutomationProperties.Name="Selected evidence"/>
-   <DataGrid Grid.Row="6" x:Name="Sources" Visibility="Collapsed" AutomationProperties.Name="Ranked sources">
+   <DataGrid x:Name="Sources" Visibility="Collapsed" AutomationProperties.Name="Ranked sources">
     <DataGrid.Columns>
      <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="85"/>
      <DataGridTextColumn Header="Priority" Binding="{Binding Priority}" Width="65"/>
@@ -115,7 +189,8 @@
      <DataGridTextColumn Header="Job" Binding="{Binding Job}" Width="60"/>
      <DataGridTextColumn Header="Digests" Binding="{Binding Digests}" Width="SizeToCells"/>
     </DataGrid.Columns>
-   </DataGrid>
+   </DataGrid></Grid></DockPanel>
+  </Grid>
   </Grid>
  </DockPanel>
 </Window>

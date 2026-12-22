@@ -179,7 +179,9 @@ public partial class MatchingTests : IDisposable
         var first = Assert.Single(matches.Candidates(row.Id, size: 1));
         var next = Assert.Single(matches.Candidates(row.Id, first, 1));
         Assert.NotEqual(first.File.Id, next.File.Id);
+        using var snapshot = matches.Select(new());
         matches.Choose(row.Id, next.File.Id);
+        Assert.Throws<IOException>(snapshot.Check);
         Assert.Equal(next.Path, Assert.Single(matches.Page()).Source);
         Assert.Empty(Directory.GetFiles(Path.Combine(temp, "Music"), "*", SearchOption.AllDirectories));
     }
@@ -371,6 +373,8 @@ public partial class MatchingTests : IDisposable
                 recovery.Close();
                 var button = (System.Windows.Controls.Button)window.FindName("RunButton");
                 var grid = (System.Windows.Controls.DataGrid)window.FindName("Results");
+                Assert.NotNull(grid.ContextMenu);
+                Assert.Equal(System.Windows.Controls.DataGridSelectionMode.Extended, grid.SelectionMode);
                 var frame = new System.Windows.Threading.DispatcherFrame();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
                 var watch = System.Diagnostics.Stopwatch.StartNew();

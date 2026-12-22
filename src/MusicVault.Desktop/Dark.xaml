@@ -6,4 +6,10 @@
     <SolidColorBrush x:Key="Ink" Color="#EDF0F5"/>
     <SolidColorBrush x:Key="Muted" Color="#929BAA"/>
     <SolidColorBrush x:Key="Accent" Color="#69A0FF"/>
+    <SolidColorBrush x:Key="Verified" Color="#46C99A"/>
+    <SolidColorBrush x:Key="Missing" Color="#F17C83"/>
+    <SolidColorBrush x:Key="Correction" Color="#E9B765"/>
+    <SolidColorBrush x:Key="Duplicate" Color="#B39AFF"/>
+    <SolidColorBrush x:Key="Extra" Color="#C6AFDF"/>
+    <SolidColorBrush x:Key="Issue" Color="#ED925A"/>
 </ResourceDictionary>

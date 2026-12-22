@@ -3,6 +3,10 @@ namespace MusicVault;
 public sealed class ShellModel
 {
     readonly Vault vault;
+    public DesktopLayout Layout { get; private set; } = new();
+    public void SaveLayout() => vault.SavePreference("desktop", Layout);
+    public Vault Database => vault;
+
     readonly Stack<long> previous = new();
     long cursor;
     public bool Light
@@ -38,6 +42,7 @@ public sealed class ShellModel
     public ShellModel(Vault vault)
     {
         this.vault = vault;
+        Layout = vault.Preference<DesktopLayout>("desktop") ?? new();
         Light = vault.Light;
         Reload();
     }
@@ -150,6 +155,7 @@ public sealed class ShellModel
     public string Restore(Vault.RestorePlan plan)
     {
         var rollback = plan.Apply();
+        Layout = vault.Preference<DesktopLayout>("desktop") ?? new();
         Light = vault.Light;
         Reload();
         return rollback;

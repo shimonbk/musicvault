@@ -31,4 +31,15 @@
     <sys:String x:Key="ShellNext">Next</sys:String>
     <sys:String x:Key="ShellPrevious">Previous</sys:String>
     <sys:String x:Key="RestoreDatabase">Restore database</sys:String>
+    <sys:String x:Key="Nav0">Dashboard</sys:String>
+    <sys:String x:Key="Nav1">Catalogs and roots</sys:String>
+    <sys:String x:Key="Nav2">Explorer</sys:String>
+    <sys:String x:Key="Nav3">Missing files</sys:String>
+    <sys:String x:Key="Nav4">Corrections</sys:String>
+    <sys:String x:Key="Nav5">Fills</sys:String>
+    <sys:String x:Key="Nav6">Duplicates</sys:String>
+    <sys:String x:Key="Nav7">Extras</sys:String>
+    <sys:String x:Key="Nav8">Recovery and history</sys:String>
+    <sys:String x:Key="Nav9">Tasks</sys:String>
+    <sys:String x:Key="Nav10">Settings</sys:String>
 </ResourceDictionary>

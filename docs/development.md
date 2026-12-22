@@ -10,7 +10,7 @@ Use local SQLite with WAL for the preview. Validate migrations, backup consisten
 
 ## M1 foundation
 
-See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. M2 adds [catalog previews and mapping](review-m2.md) in MusicVault.Catalog, with incremental persistence in MusicVault.Database. M3 adds the [scanner, checksum registry, cache and jobs](review-m3.md). M4 adds [read-only matching, ranked candidates and report snapshots](review-m4.md). M5 adds [planned file recovery, backup and undo](review-m5.md) in MusicVault.Recovery with a SQLite journal and WPF review dialog. M6 adds [archive readers, verification and extraction](review-m6.md) in MusicVault.Archives.
+See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. M2 adds [catalog previews and mapping](review-m2.md) in MusicVault.Catalog, with incremental persistence in MusicVault.Database. M3 adds the [scanner, checksum registry, cache and jobs](review-m3.md). M4 adds [read-only matching, ranked candidates and report snapshots](review-m4.md). M5 adds [planned file recovery, backup and undo](review-m5.md) in MusicVault.Recovery with a SQLite journal and WPF review dialog. M6 adds [archive readers, verification and extraction](review-m6.md) in MusicVault.Archives. M7 integrates the [dashboard, explorer, tasks and preferences](review-m7.md) in the desktop shell.
 
 ## Later milestones
 

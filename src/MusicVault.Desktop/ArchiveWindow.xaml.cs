@@ -20,6 +20,7 @@ public partial class ArchiveWindow : Window
         Owner = owner;
         Resources.MergedDictionaries.Add(owner.Resources);
         InitializeComponent();
+        DesktopLayout.Attach(this);
         Scope.ItemsSource = Enum.GetValues<PasswordScope>();
         Scope.SelectedIndex = 0;
         RefreshPasswords();

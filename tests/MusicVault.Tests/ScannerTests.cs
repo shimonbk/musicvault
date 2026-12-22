@@ -287,6 +287,7 @@ public sealed class ScannerTests : IDisposable
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
+                DROP TABLE ui_preferences;
                 DROP TABLE archive_passwords;
                 DROP TABLE archive_settings;
                 DROP TABLE archive_hashes;

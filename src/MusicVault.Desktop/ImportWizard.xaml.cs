@@ -25,6 +25,7 @@ public partial class ImportWizard : Window
         this.rules = rules;
         found = new(files, StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
+        DesktopLayout.Attach(this);
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("/MusicVault.Desktop;component/" + (light ? "Light" : "Dark") + ".xaml", UriKind.Relative)

@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M6 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M7 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
 
 ## Run the development build
 
@@ -14,7 +14,7 @@ Use a writable local folder on Windows x64 with PowerShell and the .NET 10 SDK. 
 The first command restores locked dependencies, builds Release and runs the tests. The second repeats the checks and starts WPF. You can also open MusicVault.sln in a .NET 10 capable IDE.
 
 1. Enter a profile name in the sidebar and choose **Create**.
-2. Choose **+ Catalog**, select the repository's **samples** folder, then select **Import CSV tree**. Review the first 20 rows, select **Check entire root**, then **Import root**. Expect 50 reference rows. See the [M2 import guide](docs/review-m2.md) for column mappings, path rules and alternatives.
+2. Open **Catalogs and roots**, choose **+ Catalog**, select the repository's **samples** folder, then select **Import CSV tree**. Review the first 20 rows, select **Check entire root**, then **Import root**. Expect 50 reference rows. See the [M2 import guide](docs/review-m2.md) for column mappings, path rules and alternatives.
 3. Add collection or fills folders to save their paths. **Make first** raises the selected folder's priority within its type. Only catalog roots can be imported.
 4. Select another profile to switch. **Duplicate** copies configured roots into a new named profile with an empty catalog. Removing a root or deleting a profile removes its database records only.
 
@@ -24,9 +24,17 @@ The first command restores locked dependencies, builds Release and runs the test
 
 7. Choose **Match collection** and **Run matching**. Review the profile totals, scan coverage and ranked sources. See the [M4 matching guide and review](docs/review-m4.md) for policies and filters.
 
-8. Open **Recovery and history** from the matching report. Preview one file or all filtered rows, review the source, destination and backup paths, then confirm. Read the [recovery guide and M5 review](docs/review-m5.md) before using it.
+8. Open **Recovery and history** from the matching report. Preview selected files or all matching rows, review the source, destination and backup paths, then confirm. Read the [recovery guide and M5 review](docs/review-m5.md) before using it.
+
+## Dashboard and explorer
+
+The dashboard shows the active profile’s last report and recent scans. Choose a count to review its rows. Open **Explorer** to resume your last view. Use **Advanced and saved filters** to narrow the results. Click a column header to sort and Shift-click another to add a sort key.
+
+**Select page** selects up to 150 rows. **Recovery and history** shows separate counts for the selection and all matching rows. Review which scope you are previewing before approving any operation. See the [M7 guide and review](docs/review-m7.md) for shortcuts, display options and validation.
 
 ## Backup and restore
+
+Open **Settings** to access the backup and restore controls.
 
 **Back up database** saves a dated, integrity-checked SQLite snapshot in Data/DbBackups beside the executable. It includes all profiles, paths, imported records, theme preferences, scan history, file digests and the latest matching report. Store a copy of the finished .db file outside the build directory before cleaning or replacing it. Treat backups as private. They contain paths and catalog data in plaintext.
 

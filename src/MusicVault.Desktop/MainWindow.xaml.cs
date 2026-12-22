@@ -8,6 +8,7 @@ namespace MusicVault;
 public partial class MainWindow : Window
 {
     readonly ShellModel model;
+    public DesktopLayout LayoutSettings => model.Layout;
     bool busy, binding;
     CancellationTokenSource? cancellation;
 
@@ -15,8 +16,13 @@ public partial class MainWindow : Window
     {
         this.model = model;
         InitializeComponent();
+        DesktopLayout.Attach(this);
         ApplyTheme();
         RefreshView();
+        if (page == "Dashboard" && IsLoaded)
+            UpdateOverview();
+        SetupWorkspace();
+        Closed += (_, _) => { try { model.SaveLayout(); } catch (Exception ex) { MessageBox.Show(ex.Message, "Could not save display settings"); } };
         Closing += (_, e) =>
         {
             if (!busy)
@@ -85,6 +91,8 @@ public partial class MainWindow : Window
         finally
         {
             RefreshView();
+            if (page == "Dashboard" && IsLoaded)
+                UpdateOverview();
             Workspace.IsEnabled = true;
             busy = false;
         }
@@ -132,6 +140,11 @@ public partial class MainWindow : Window
     {
         if (Confirm($"Delete profile “{model.Title}” and its catalog records? Files on disk will be kept."))
             await Run(model.Delete);
+        if (!model.HasProfile)
+        {
+            Sidebar.Visibility = Visibility.Visible;
+            Manage.IsExpanded = true;
+        }
     }
 
     void OpenArchives(object sender, RoutedEventArgs e)
@@ -139,18 +152,27 @@ public partial class MainWindow : Window
         try
         {
             new ArchiveWindow(this, model.Archives, model.Selected).ShowDialog();
+            UpdateOverview();
         }
         catch (Exception ex) { Status.Text = ex.Message; }
     }
     void OpenMatches(object sender, RoutedEventArgs e)
     {
-        var dialog = new MatchWindow(model.Matcher, model.Title, model.Light) { Owner = this };
-        dialog.ShowDialog();
+        Explore(null, false);
+
     }
     void OpenScanner(object sender, RoutedEventArgs e)
     {
-        var dialog = new ScanWindow(model.Scanner, model.Roots, model.Selected, model.Scope, model.Light) { Owner = this };
-        dialog.ShowDialog();
+        if (busy || !model.HasProfile)
+            return;
+        try
+        {
+            var mode = sender is Button { Tag: string tag } && Enum.TryParse<ScanMode>(tag, out var m) ? m : (ScanMode?)null;
+            new ScanWindow(model.Scanner, model.Roots, model.Selected, model.Scope, model.Light, mode) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex) { Status.Text = ex.Message; }
+        UpdateOverview();
+
     }
     async void Add(object sender, RoutedEventArgs e)
     {
@@ -319,6 +341,8 @@ public partial class MainWindow : Window
                 if (rollback != null)
                 {
                     ProfileName.Clear();
+                    ReadDisplay();
+                    LayoutSettings.Apply(this);
                     ApplyTheme();
                     Status.Text = "Restored. Previous database saved to " + rollback;
                 }

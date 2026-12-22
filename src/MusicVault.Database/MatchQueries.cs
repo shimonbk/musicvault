@@ -8,7 +8,7 @@ public record CatalogMembership(long Id, string Text);
 public enum MatchFilter
 {
     All, Verified, Missing, Mismatched, Correctable, Fills, Duplicates, Ambiguous, Unverified, Unresolved,
-    Offline, Errors, Extras, RepeatedFiles, Recoverable
+    Offline, Errors, Extras, RepeatedFiles, Recoverable, CollectionFiles, FillFiles
 }
 
 public sealed partial class MatchService
@@ -45,36 +45,61 @@ public sealed partial class MatchService
         if (size is < 1 or > 500)
             throw new ArgumentOutOfRangeException(nameof(size));
         using var db = vault.Open();
+        return ReadPage(db, filter, search, after, size, false);
+    }
+
+    List<MatchRow> ReadPage(SqliteConnection db, MatchFilter filter, string search, long after, int size, bool snapshot)
+    {
         db.CreateFunction<string, string, bool>("contains_text", (a, b) => a.Contains(b, StringComparison.OrdinalIgnoreCase), true);
         List<MatchRow> rows = [];
-        if (filter is MatchFilter.Extras or MatchFilter.RepeatedFiles)
+        if (MatchView.Physical(filter))
         {
-            var condition = filter == MatchFilter.Extras ? "x.used=0 AND x.reserved=0" : "x.duplicate=1";
+            var condition = PhysicalWhere(filter);
+            var sequence = snapshot ? "s.position" : "x.id";
+            var link = snapshot ? "JOIN selection s ON s.item=x.id" : "";
             foreach (var file in Observations(db, null, $"""
-                WHERE x.profile=$p0 AND x.kind='Collection' AND x.id>$p1 AND {condition}
-                  AND ($p2='' OR contains_text(x.path,$p2)) ORDER BY x.id LIMIT $p3
+                {link} WHERE x.profile=$p0 AND {sequence}>$p1 AND {condition}
+                  AND ($p2='' OR contains_text(x.path,$p2)) ORDER BY {sequence} LIMIT $p3
                 """, profile, after, search, size))
-                rows.Add(new(file.Id, file.Path, filter == MatchFilter.Extras ? "Extra" : "Duplicate signature",
-                    filter == MatchFilter.Extras ? "Provisional • check catalog coverage" : "Same size and at least one matching digest • review",
+                rows.Add(new(file.Id, file.Path, filter switch
+                {
+                    MatchFilter.Extras => "Extra",
+                    MatchFilter.RepeatedFiles => "Duplicate signature",
+                    _ => file.Kind
+                },
+                    filter switch
+                    {
+                        MatchFilter.Extras => "Provisional • check catalog coverage",
+                        MatchFilter.RepeatedFiles => "Same size and at least one matching digest • review",
+                        _ => file.Evidence
+                    },
                     file.Bytes, file.Digests, file.Path, "", 0, 0, "", $"Scan {file.Job} · {file.Evidence}", "", file.Bytes, file.Digests, false, null));
             return rows;
         }
-        var where = filter switch
-        {
-            MatchFilter.Verified => "m.status='Verified'",
-            MatchFilter.Missing => "m.missing=1",
-            MatchFilter.Mismatched => "m.mismatch=1",
-            MatchFilter.Recoverable => "m.recoverable=1",
-            MatchFilter.Correctable => "m.correction=1",
-            MatchFilter.Fills => "m.fills=1",
-            MatchFilter.Duplicates => "m.duplicate=1",
-            MatchFilter.Ambiguous => "m.ambiguous=1",
-            MatchFilter.Unverified => "m.status='Unverified'",
-            MatchFilter.Unresolved => "m.unresolved=1",
-            MatchFilter.Offline => "m.status='Offline'",
-            MatchFilter.Errors => "m.status='Access error'",
-            _ => "1"
-        };
+        var where = ExpectedWhere(filter);
+        var position = snapshot ? "s.position" : "m.entry";
+        var join = snapshot ? "JOIN selection s ON s.item=m.entry" : "";
+        return Destinations(db, search, after, size, where, position, join);
+    }
+    static string ExpectedWhere(MatchFilter filter) => filter switch
+    {
+        MatchFilter.Verified => "m.status='Verified'",
+        MatchFilter.Missing => "m.missing=1",
+        MatchFilter.Mismatched => "m.mismatch=1",
+        MatchFilter.Recoverable => "m.recoverable=1",
+        MatchFilter.Correctable => "m.correction=1",
+        MatchFilter.Fills => "m.fills=1",
+        MatchFilter.Duplicates => "m.duplicate=1",
+        MatchFilter.Ambiguous => "m.ambiguous=1",
+        MatchFilter.Unverified => "m.status='Unverified'",
+        MatchFilter.Unresolved => "m.unresolved=1",
+        MatchFilter.Offline => "m.status='Offline'",
+        MatchFilter.Errors => "m.status='Access error'",
+        _ => "1"
+    };
+    List<MatchRow> Destinations(SqliteConnection db, string search, long after, int size, string where, string position, string join)
+    {
+        List<MatchRow> rows = [];
         using var cmd = Command(db, null, $"""
             SELECT m.entry,e.destination,m.status,m.flags,e.bytes,e.digests,coalesce(a.path,''),coalesce(c.path,(SELECT chain FROM archive_entries WHERE id=-m.chosen),''),
                 m.candidates,m.memberships,m.preview,m.evidence,e.source,f.size,
@@ -83,10 +108,10 @@ public sealed partial class MatchService
             FROM match_results m JOIN entries e ON e.id=m.entry
             LEFT JOIN match_files a ON a.id=m.actual LEFT JOIN match_files c ON c.id=m.chosen
             LEFT JOIN scan_files f ON f.id=m.actual
-            WHERE m.profile=$p0 AND m.entry>$p1 AND {where} AND
+            {join} WHERE m.profile=$p0 AND {position}>$p1 AND {where} AND
                 ($p2='' OR contains_text(e.destination,$p2) OR contains_text(e.filename,$p2) OR contains_text(e.source,$p2)
                 OR EXISTS(SELECT 1 FROM required_entries b WHERE b.profile=m.profile AND b.lookup=e.lookup AND e.lookup<>'' AND contains_text(b.source,$p2)))
-            ORDER BY m.entry LIMIT $p3
+            ORDER BY {position} LIMIT $p3
             """, profile, after, search, size);
         using var r = cmd.ExecuteReader();
         while (r.Read())

@@ -228,12 +228,14 @@ public sealed partial class Vault
             return new(Guid.NewGuid(), id, action, source.Root, targetRoot, source.Path, target, e.Destination, e.Digests, source.Proof, occupant, source.Reserved, ArchiveId: archive ? -choice.Value : 0);
         }
 
-        public RecoveryPreview Preview(IEnumerable<long> entries, RecoveryAction action, CancellationToken token = default, bool automatic = false)
+        public RecoveryPreview Preview(IEnumerable<long> entries, RecoveryAction action, CancellationToken token = default, bool automatic = false, string? snapshot = null, Action<int>? progress = null)
         {
             if (!Enum.IsDefined(action))
                 throw new ArgumentException("Invalid recovery action.");
             using var db = vault.Open();
             var version = Version(db);
+            if (snapshot != null && (snapshot.Length != 32 || !version.StartsWith(snapshot, StringComparison.Ordinal)))
+                throw new IOException("The matching snapshot changed. Refresh before preview.");
             var settings = Settings();
             if (automatic && (!settings.Enabled || action != RecoveryAction.Copy))
                 throw new IOException("Automatic copy disabled.");
@@ -245,6 +247,7 @@ public sealed partial class Vault
                 token.ThrowIfCancellationRequested();
                 try
                 {
+                    progress?.Invoke(items.Count + skipped.Count + 1);
                     items.Add(Propose(db, id, action, settings, automatic, token));
                 }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)

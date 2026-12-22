@@ -17,14 +17,15 @@ public partial class MatchWindow : Window
     Candidate? candidateCursor;
     bool ready;
     bool automatic;
-    bool Physical => Filter.SelectedItem is MatchFilter.Extras or MatchFilter.RepeatedFiles;
+    bool Physical => Filter.SelectedItem is MatchFilter f && MatchView.Physical(f);
     MatchRow? Row => Results.SelectedItem as MatchRow;
 
-    public MatchWindow(MatchService service, string profile, bool light)
+    public MatchWindow(MatchService service, string profile, bool light, MatchFilter? initial = null, bool history = false)
     {
         this.service = service;
         automatic = service.Recovery.Settings().Enabled;
         InitializeComponent();
+        DesktopLayout.Attach(this);
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("/MusicVault.Desktop;component/" + (light ? "Light" : "Dark") + ".xaml", UriKind.Relative)
@@ -37,6 +38,7 @@ public partial class MatchWindow : Window
         Loaded += async (_, _) => await Busy(async token =>
         {
             totals = await Task.Run(service.Totals, token);
+            await RestoreViews(initial, token);
             var options = await Task.Run(service.Settings, token);
             saved = options;
             Mode.SelectedItem = options.Mode;
@@ -47,8 +49,31 @@ public partial class MatchWindow : Window
             Summary();
             await LoadPage(0);
             ready = true;
+            if (history)
+                _ = Dispatcher.InvokeAsync(() => Recover(this, new RoutedEventArgs()));
         });
         Closing += (_, e) => { if (active != null) { active.Cancel(); e.Cancel = true; } };
+        Loaded += (_, _) =>
+        {
+            if (Owner is not MainWindow w)
+                return;
+            var panes = w.LayoutSettings.Panes;
+            TreeWidth.Width = new(Math.Clamp(panes.GetValueOrDefault("Hierarchy", 190), 120, 430));
+            DetailHeight.Height = new(Math.Clamp(panes.GetValueOrDefault("Details", 2), .2, 12), GridUnitType.Star);
+            if (panes.GetValueOrDefault("Hidden") == 1)
+                ToggleDetails(this, new());
+        };
+        Closing += (_, _) =>
+        {
+            if (Owner is not MainWindow w)
+                return;
+            var panes = w.LayoutSettings.Panes;
+            panes["Hierarchy"] = TreeWidth.ActualWidth;
+            bool hidden = DetailPane.Visibility != Visibility.Visible;
+            panes["Hidden"] = hidden ? 1 : 0;
+            panes["Details"] = 3 * (hidden ? detailsSize : DetailHeight.Height).Value / Math.Max(.1, FilesHeight.Height.Value);
+        };
+        Closed += (_, _) => { try { SaveViews(); } catch (Exception ex) { MessageBox.Show(ex.Message, "Could not save explorer settings"); } finally { selection?.Dispose(); } };
         ShowText("");
     }
 
@@ -66,7 +91,7 @@ public partial class MatchWindow : Window
             Notice.Text = totals == null ? "Import catalogs and complete a root scan, then run matching." :
                 $"Snapshot {totals.Created} UTC   ·   {saved?.Mode} / {saved?.Policy} {saved?.Selected}   ·   Counts overlap. Changes to policy apply on the next run.";
         }
-        catch (OperationCanceledException) { Notice.Text = "Cancelled. Existing report retained."; }
+        catch (Exception) when (source.IsCancellationRequested) { Notice.Text = "Cancelled. Refresh to check the current report."; }
         catch (Exception ex) { Notice.Text = ex.Message; }
         finally { Work.IsEnabled = RecoveryButton.IsEnabled = true; Stop.IsEnabled = false; active = null; }
     }
@@ -85,8 +110,21 @@ public partial class MatchWindow : Window
             return;
         try
         {
-            var dialog = new RecoveryWindow(this, service.Recovery, (MatchFilter)Filter.SelectedItem, Query.Text.Trim(), Row, saved ?? new());
+            if (selection == null || (selection.View with
+            {
+                Sort = null
+            }) != (ReadView() with
+            {
+                Sort = null
+            }))
+            {
+                Notice.Text = "Apply filters with Find before opening recovery.";
+                return;
+            }
+            var ids = Results.SelectedItems.Cast<MatchRow>().Select(x => x.Id).ToArray();
+            var dialog = new RecoveryWindow(this, service.Recovery, ModeFilter, Query.Text.Trim(), Row, saved ?? new(), selection, ids);
             dialog.ShowDialog();
+            treeMode = null;
             automatic = service.Recovery.Settings().Enabled;
             await Busy(async token =>
             {
@@ -109,6 +147,7 @@ public partial class MatchWindow : Window
         {
             IProgress<long> progress = new Progress<long>(n => { if (active?.Token == token) Notice.Text = $"Compared {n:N0} destinations…"; });
             totals = await Task.Run(() => service.Run(settings, token, progress.Report), token);
+            treeMode = null;
             saved = settings;
             try
             {
@@ -127,14 +166,28 @@ public partial class MatchWindow : Window
 
     void ResetPages()
     {
+        selection?.Dispose();
+        selection = null;
         pages.Clear();
         cursor = 0;
     }
     async Task LoadPage(long start, long? selected = null)
     {
         var filter = (MatchFilter)Filter.SelectedItem;
-        var query = Query.Text.Trim();
-        var rows = await Task.Run(() => service.Page(filter, query, start));
+
+        var token = active!.Token;
+        if (selection == null)
+        {
+            Results.ItemsSource = null;
+            var view = ReadView();
+            selection = await Task.Run(() => service.Select(view, token), token);
+            if (treeMode != filter)
+            {
+                await LoadBranches(Folders, "", "", token);
+                treeMode = filter;
+            }
+        }
+        var rows = await Task.Run(() => selection.Page(start, token), token);
         if (rows.Count == 0 && start > 0)
             return;
         if (start > cursor)
@@ -142,18 +195,26 @@ public partial class MatchWindow : Window
         cursor = start;
         Results.ItemsSource = rows;
         Results.SelectedIndex = Math.Max(0, rows.FindIndex(r => r.Id == selected));
-        PageNumber.Text = $"Page {pages.Count + 1}  ·  {rows.Count} rows";
+        PageNumber.Text = $"Page {start / 150 + 1} of {Math.Max(1, (selection.Count + 149) / 150):N0}";
+        SetSortIndicators();
+        SelectionCount();
         if (rows.Count == 0)
             ShowText(totals?.Coverage ?? "");
     }
 
     async void FilterChanged(object s, SelectionChangedEventArgs e)
     {
-        if (ready)
+        if (ready && !updating && active == null)
+        {
+            folder = signature = "";
+            UpdateScope();
             await Search();
+        }
     }
     async Task Search()
     {
+        if (active != null)
+            return;
         ResetPages();
         await Busy(_ => LoadPage(0));
     }
@@ -166,7 +227,7 @@ public partial class MatchWindow : Window
     async void Next(object s, RoutedEventArgs e)
     {
         if (Results.ItemsSource is List<MatchRow> { Count: 150 } rows)
-            await Busy(_ => LoadPage(rows[^1].Id));
+            await Busy(_ => LoadPage(cursor + 150));
     }
     async void Previous(object s, RoutedEventArgs e)
     {
@@ -199,7 +260,11 @@ public partial class MatchWindow : Window
             (row.Preview == "" ? "No action proposed." : row.Preview));
     }
 
-    void SelectRow(object s, SelectionChangedEventArgs e) => Compare();
+    void SelectRow(object s, SelectionChangedEventArgs e)
+    {
+        SelectionCount();
+        Compare();
+    }
     void Details(object s, RoutedEventArgs e) => Compare();
     void Coverage(object s, RoutedEventArgs e) => ShowText(totals?.Coverage ?? "No report yet.");
     async void Candidates(object s, RoutedEventArgs e)
@@ -300,7 +365,8 @@ public partial class MatchWindow : Window
         await Busy(async token =>
         {
             await Task.Run(() => service.Choose(row.Id, candidate.File.Id), token);
-            await LoadPage(cursor, row.Id);
+            ResetPages();
+            await LoadPage(0, row.Id);
         });
     }
     void Cancel(object s, RoutedEventArgs e) => active?.Cancel();

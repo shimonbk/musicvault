@@ -32,6 +32,7 @@
    <Button DockPanel.Dock="Right" Content="_Pause" Click="Pause" IsEnabled="False" x:Name="Gate"/>
    <TextBlock x:Name="Progress" Text="Ready" VerticalAlignment="Center" TextWrapping="Wrap" MaxHeight="65" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
   </DockPanel>
+  <TextBlock DockPanel.Dock="Bottom" x:Name="Queue" AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
   <Grid x:Name="Workspace">
    <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition/></Grid.ColumnDefinitions>
    <DockPanel Margin="0,0,14,0">
@@ -88,7 +89,7 @@
       <DataGridTextColumn Header="Root" Binding="{Binding Root}" Width="SizeToCells"/>
      </DataGrid.Columns>
     </DataGrid>
-    <TextBlock Grid.Row="2" Text="{Binding SelectedItem.Detail, ElementName=Jobs}" Margin="0,6" TextWrapping="Wrap" MaxHeight="48" Foreground="{DynamicResource Muted}"/>
+    <TextBlock Grid.Row="2" x:Name="Checkpoint" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Margin="0,6" TextWrapping="Wrap" MaxHeight="48" Foreground="{DynamicResource Muted}"/>
     <DockPanel Grid.Row="3">
      <Button Content="Next" DockPanel.Dock="Right" Click="Next"/>
      <Button Content="Previous" DockPanel.Dock="Right" Click="Previous"/>
