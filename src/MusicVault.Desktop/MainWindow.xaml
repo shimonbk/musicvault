@@ -90,6 +90,9 @@
        <Button Click="Navigate" Tag="Extras" Content="{DynamicResource Nav7}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
        <Button Click="Navigate" Tag="History" Content="{DynamicResource Nav8}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
        <Button Click="Navigate" Tag="Scan" Content="{DynamicResource Nav9}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="OpenTools" Tag="Reports" Content="{DynamicResource ToolsReports}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="OpenTools" Tag="Generator" Content="{DynamicResource ToolsGenerator}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
+       <Button Click="OpenTools" Tag="Schedules" Content="{DynamicResource ToolsSchedules}" IsEnabled="{Binding HasProfile}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
        <Button Click="Navigate" Tag="Settings" Content="{DynamicResource Nav10}" HorizontalContentAlignment="Left" Padding="11,6" Margin="0,2,5,2"/>
       </StackPanel>
       <Separator Margin="0,10,6,8" Background="{DynamicResource Line}"/>
@@ -241,6 +244,8 @@
       <WrapPanel><Button Click="Backup" Content="{DynamicResource ShellBackupdatabase}"/><Button Click="Restore" Content="{DynamicResource RestoreDatabase}"/></WrapPanel>
       <TextBlock Text="Profile settings" Margin="0,24,0,7" FontSize="17" FontWeight="SemiBold"/>
       <WrapPanel IsEnabled="{Binding HasProfile}">
+       <Button Content="{DynamicResource SavePreferences}" Click="ExportSettings"/>
+       <Button Content="{DynamicResource ReadPreferences}" Click="ImportSettings"/>
        <Button Content="Catalog mapping" Tag="Catalogs" Click="Navigate"/>
        <Button Content="Checksums and readers" Click="OpenScanner"/>
        <Button Content="Matching policy" Click="OpenMatches"/>

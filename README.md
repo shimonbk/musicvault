@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M7 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M8 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
 
 ## Run the development build
 
@@ -32,6 +32,12 @@ The dashboard shows the active profile’s last report and recent scans. Choose 
 
 **Select page** selects up to 150 rows. **Recovery and history** shows separate counts for the selection and all matching rows. Review which scope you are previewing before approving any operation. See the [M7 guide and review](docs/review-m7.md) for shortcuts, display options and validation.
 
+## Catalogs, reports and automation
+
+Use **Catalog generator** to preview new CSV catalogs. **Reports** exports spreadsheet-safe CSV, exact CSV, XLSX or missing catalogs. Choose a **new output folder** outside library roots. Use **Schedules** for manual and unattended scans. **Settings** has a separate export for display, reader and explorer preferences.
+
+See the [M8 user guide, CLI and review](docs/review-m8.md) for examples, scheduling permissions, output formats and known limits.
+
 ## Backup and restore
 
 Open **Settings** to access the backup and restore controls.
@@ -40,7 +46,7 @@ Open **Settings** to access the backup and restore controls.
 
 **Restore database** opens a file picker. Choose a trusted, standalone MusicVault .db backup. Review the profile and row counts. Confirming replaces the entire live database. The app saves a verified snapshot of the previous state first and reports its path. To undo, select that snapshot using **Restore database**. Cancelling leaves the live database alone. Allow free space for the staged copy, safety backup and database journal.
 
-Restore requires a functioning MusicVault session. If the original database prevents startup, preserve its entire Data folder and use a fresh application directory to restore a known good snapshot. Backups contain no music or source CSV files. They include archive paths, content hashes and Windows-protected password blobs. Restore clears saved archive passwords, custom archive settings and the in-memory password cache. Re-enter credentials as needed.
+Restore requires a functioning MusicVault session. If the original database prevents startup, preserve its entire Data folder and use a fresh application directory to restore a known good snapshot. Backups contain no music or source CSV files. They include archive paths, content hashes and Windows-protected password blobs. Restore removes current Windows scan tasks and clears imported schedules, saved archive passwords, custom archive settings and the in-memory password cache. Re-enter credentials as needed.
 
 ## Safety and scope
 

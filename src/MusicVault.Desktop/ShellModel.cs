@@ -4,6 +4,11 @@ public sealed class ShellModel
 {
     readonly Vault vault;
     public DesktopLayout Layout { get; private set; } = new();
+    public void ReloadDisplay()
+    {
+        Layout = vault.Preference<DesktopLayout>("desktop") ?? new();
+        Light = vault.Light;
+    }
     public void SaveLayout() => vault.SavePreference("desktop", Layout);
     public Vault Database => vault;
 

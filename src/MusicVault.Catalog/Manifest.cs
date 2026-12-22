@@ -7,7 +7,7 @@ namespace MusicVault;
 
 public record ParsedEntry(long Record, string Filename, long Bytes, string Checksums, string Directory,
     Destination Path, string Raw, string Status);
-public record FormatInfo(string Delimiter, string Encoding, bool Header, string[] Names, string Mapping, string Evidence);
+public record FormatInfo(string Delimiter, string Encoding, bool Header, string[] Names, string Mapping, string Evidence, bool Bom = false);
 public record Preview(FormatInfo Format, List<ParsedEntry> Rows, List<string> Errors);
 
 public static class Manifest
@@ -189,7 +189,7 @@ public static class Manifest
                         roles.Any(r => r is not ("NAME" or "BYTES" or "DIR" or "HASH" or "-" or "IGNORE") && !Lengths.ContainsKey(r)))
                         throw new InvalidDataException("Map columns in file order using NAME, BYTES, HASH or algorithm, DIR and - for ignored fields");
                     format = new(separator, encoding.WebName, header, header ? fields : [], string.Join(",", roles),
-                        options.Columns.Length > 0 ? "Explicit mapping" : header ? "Header labels" : knownSample ? "Confirmed sample fingerprint • CRC32" : "Suggested from position and types • review");
+                        options.Columns.Length > 0 ? "Explicit mapping" : header ? "Header labels" : knownSample ? "Confirmed sample fingerprint • CRC32" : "Suggested from position and types • review", offset > 0);
                     if (header)
                         continue;
                 }

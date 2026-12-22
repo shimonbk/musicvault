@@ -138,8 +138,13 @@ public partial class MainWindow : Window
 
     async void Delete(object sender, RoutedEventArgs e)
     {
-        if (Confirm($"Delete profile “{model.Title}” and its catalog records? Files on disk will be kept."))
-            await Run(model.Delete);
+        if (Confirm($"Delete profile “{model.Title}”, its catalog records and scheduled scans? Files on disk will be kept."))
+            await Run(() =>
+            {
+                foreach (var job in Schedule.For(model.Database, model.Active!.Id))
+                    job.Remove(model.Active.Id);
+                model.Delete();
+            });
         if (!model.HasProfile)
         {
             Sidebar.Visibility = Visibility.Visible;
@@ -331,20 +336,33 @@ public partial class MainWindow : Window
         {
             using (plan)
             {
-                if (!Confirm($"Restore {file}?\n\n{plan.Profiles:N0} profiles and {plan.Entries:N0} reference rows will replace ALL current profiles, roots, catalogs and preferences.\n\nA backup of the current database will be saved first. Music files will stay untouched."))
+                if (!Confirm($"Restore {file}?\n\n{plan.Profiles:N0} profiles and {plan.Entries:N0} reference rows will replace ALL current profiles, roots, catalogs and preferences.\n\nA backup of the current database will be saved first. Existing Windows scan tasks will be removed. Recreate schedules after restore. Music files will stay untouched."))
                 {
                     Status.Text = "Restore cancelled.";
                     return;
                 }
                 string? rollback = null;
-                await Run(() => rollback = model.Restore(plan));
+                string warning = "";
+                await Run(() =>
+                {
+                    var old = model.Profiles.SelectMany(p => Schedule.For(model.Database, p.Id).Select(job => (p.Id, job))).ToList();
+                    rollback = model.Restore(plan);
+                    foreach (var (id, job) in old)
+                    {
+                        try
+                        {
+                            job.Remove(id);
+                        }
+                        catch { warning += " Remove obsolete Windows task " + job.TaskName + " manually."; }
+                    }
+                });
                 if (rollback != null)
                 {
                     ProfileName.Clear();
                     ReadDisplay();
                     LayoutSettings.Apply(this);
                     ApplyTheme();
-                    Status.Text = "Restored. Previous database saved to " + rollback;
+                    Status.Text = "Restored. Previous database saved to " + rollback + warning;
                 }
             }
         }

@@ -16,6 +16,18 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        if (e.Args.Length > 0)
+        {
+            using var stop = new CancellationTokenSource();
+            ConsoleCancelEventHandler handler = (_, eventArgs) => { eventArgs.Cancel = true; stop.Cancel(); };
+            Console.CancelKeyPress += handler;
+            try
+            {
+                Shutdown(await Task.Run(() => Headless.Run(AppContext.BaseDirectory, e.Args, Console.Out, stop.Token)));
+            }
+            finally { Console.CancelKeyPress -= handler; }
+            return;
+        }
         try
         {
             int interrupted = 0;

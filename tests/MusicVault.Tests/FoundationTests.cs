@@ -200,6 +200,14 @@ public sealed class FoundationTests : IDisposable
                             var ratio = Lightness(background) / Lightness(foreground);
                             Assert.True(Math.Max(ratio, 1 / ratio) >= 4.5, $"{foreground} on {background}");
                         }
+                    foreach (var page in new[] { "Reports", "Generator", "Schedules" })
+                    {
+                        var tools = new ToolsWindow(window, model, page) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+                        tools.Show();
+                        tools.UpdateLayout();
+                        Assert.True(((System.Windows.FrameworkElement)tools.FindName(page)).IsVisible);
+                        tools.Close();
+                    }
                     var archives = new ArchiveWindow(window, model.Archives, null) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
                     archives.Show();
                     archives.UpdateLayout();

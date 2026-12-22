@@ -42,4 +42,9 @@
     <sys:String x:Key="Nav8">Recovery and history</sys:String>
     <sys:String x:Key="Nav9">Tasks</sys:String>
     <sys:String x:Key="Nav10">Settings</sys:String>
+    <sys:String x:Key="ToolsReports">Reports</sys:String>
+    <sys:String x:Key="ToolsGenerator">Catalog generator</sys:String>
+    <sys:String x:Key="ToolsSchedules">Schedules</sys:String>
+    <sys:String x:Key="SavePreferences">Back up settings</sys:String>
+    <sys:String x:Key="ReadPreferences">Restore settings</sys:String>
 </ResourceDictionary>

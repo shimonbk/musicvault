@@ -76,7 +76,7 @@ public partial class MainWindow
         var usage = lastTime == 0 ? "" : $"CPU {Math.Clamp((cpu - previousCpu).TotalSeconds / Stopwatch.GetElapsedTime(lastTime, now).TotalSeconds / Environment.ProcessorCount, 0, 1):P0}   ·   ";
         previousCpu = cpu;
         lastTime = now;
-        ResourcesLabel.Text = $"{usage}RAM {process.WorkingSet64 / 1048576d:N0} MiB   ·   DB {dbSize / 1048576d:N1} MiB   ·   M7";
+        ResourcesLabel.Text = $"{usage}RAM {process.WorkingSet64 / 1048576d:N0} MiB   ·   DB {dbSize / 1048576d:N1} MiB   ·   M8";
     }
 
     async void UpdateOverview()

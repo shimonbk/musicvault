@@ -160,7 +160,7 @@ public sealed partial class CatalogStore(Vault vault, long profile, long rootId)
                 throw new InvalidDataException($"{file}: choose an edition group");
             var config = JsonSerializer.Serialize(new
             {
-                parserVersion = 3,
+                parserVersion = 4,
                 options,
                 targets
             });

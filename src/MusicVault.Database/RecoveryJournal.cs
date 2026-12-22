@@ -87,6 +87,24 @@ public sealed partial class Vault
         public RecoveryResult Apply(Guid id, bool allowReplacement = false, bool allowMove = false, bool allowLink = false,
             CancellationToken token = default, Action<string>? observe = null)
             => Run(id, false, allowReplacement, allowMove, allowLink, token, observe);
+        public string DryRun(Guid id, CancellationToken token)
+        {
+            using var db = vault.Open();
+            using var cmd = Command(db, "SELECT plan,version FROM recovery_batches WHERE id=$p0 AND profile=$p1 AND state='Planned'", id.ToString(), profile);
+            using var r = cmd.ExecuteReader();
+            if (!r.Read())
+                throw new IOException("No pending plan for this profile.");
+            var items = JsonSerializer.Deserialize<RecoveryItem[]>(r.GetString(0))!;
+            var version = r.GetString(1);
+            r.Close();
+            if (Version(db) != version)
+                throw new IOException("Report changed. Preview again.");
+            CheckCatalog(db, token);
+            using var work = items.Any(i => i.ArchiveId != 0) ? vault.Archives(profile).Workspace(token) : null;
+            using var pins = new PathPins();
+            new RecoveryBatch(Extract(db, items, work, token), (_, _, _) => { }).Validate(pins, token);
+            return Report(id);
+        }
         public RecoveryResult Undo(Guid id) => Run(id, true, false, false, false, default, null);
 
         void Invalidate(SqliteConnection db, IEnumerable<RecoveryItem> items)
