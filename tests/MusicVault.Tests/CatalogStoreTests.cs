@@ -14,10 +14,12 @@ public sealed class CatalogStoreTests : IDisposable
         root = Directory.CreateDirectory(Path.Combine(temp, "source")).FullName;
         csv = Path.Combine(root, "demo_songs.csv");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "demo_songs.csv"), csv);
-        store = new CatalogStore(Path.Combine(temp, "catalog.db"));
+        var vault = new Vault(Path.Combine(temp, "catalog.db"));
+        var profile = vault.Create("Sample");
+        store = new CatalogStore(vault, profile, vault.AddRoot(profile, RootKind.Catalog, root));
     }
 
-    private long Import() => store.ImportTree(root, CancellationToken.None, _ => { });
+    private long Import() => store.ImportTree(CancellationToken.None, _ => { });
 
     [Fact]
     public void A01_DemoImportsAsReferenceMetadata()
@@ -71,7 +73,7 @@ public sealed class CatalogStoreTests : IDisposable
         var before = store.Page(0);
         using var source = new CancellationTokenSource();
         Assert.Throws<OperationCanceledException>(() =>
-            store.ImportTree(root, source.Token, _ => source.Cancel()));
+            store.ImportTree(source.Token, _ => source.Cancel()));
         Assert.Equal(before, store.Page(0));
     }
 

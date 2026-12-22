@@ -1,6 +1,6 @@
 # Acceptance tracker
 
-The milestone column identifies the main verification phase. Only A01 currently has full scenario coverage. Test names refer to [CatalogStoreTests](../tests/MusicVault.Tests/CatalogStoreTests.cs) against [CatalogStore](../src/MusicVault.Database/CatalogStore.cs).
+The milestone column identifies the main verification phase. Only A01 currently has full scenario coverage. M1 evidence is in [FoundationTests](../tests/MusicVault.Tests/FoundationTests.cs). Import test names refer to [CatalogStoreTests](../tests/MusicVault.Tests/CatalogStoreTests.cs) against [CatalogStore](../src/MusicVault.Database/CatalogStore.cs).
 
 | ID | Scenario | Phase | Evidence or remaining gap |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ The milestone column identifies the main verification phase. Only A01 currently 
 | A09 | Unchanged and modified files | M3 | Pending. Valid cache reuse; changed files invalidated; forced rehash works |
 | A10 | CRC-only with different size | M4 | Pending. Discovery not incorrectly filtered; auto recovery blocked |
 | A11 | Rename, move, both, case-only | M5 | Pending. Correct proposed action, verified destination, journal, safe undo |
-| A12 | Multiple roots and custom mapping | M2 | Pending. Correct explicit destination, no duplicated artist folders, no cross-profile data |
+| A12 | Multiple roots and custom mapping | M2 | Partial. Profile isolation and multiple roots tested. Destination mapping pending |
 | A13 | Wrong destination file | M5 | Pending. Original backed up before verified replacement, no overwrite without consent |
 | A14 | Multiple candidates / deliberate CRC collision | M4 | Pending. Priority for equivalent sources, ambiguity blocked for differing content |
 | A15 | Copy/move/hard link | M5 | Pending. Correct bytes, cross-volume copy-verify-delete, same NTFS hardlink only, timestamps preserved when possible |
@@ -30,7 +30,7 @@ The milestone column identifies the main verification phase. Only A01 currently 
 | A24 | Generator round trip | M8 | Pending. Generated hierarchical catalog reimports and verifies fixtures |
 | A25 | Scheduled scan when GUI closed | M8 | Pending. Correct profile, no overlapping jobs, log, safe missed-run behavior |
 | A26 | Windows 10 exact build / Windows 11 | M9 | Pending. Launch, scan, recover fixtures, themes, long paths, portable and installer upgrade |
-| A27 | Database backup/restore/migration | M1 | Pending. Consistent restore, no lost settings or catalog records |
+| A27 | Database backup/restore/migration | M1 | Covered for preview migration, rollback, verified restore, undo and invalid inputs in FoundationTests. Large and interrupted restores pending |
 | A28 | Accessibility / DPI / compact UI | M7 | Pending. Keyboard, focus, readable status and responsive UI at stated scaling |
 | A29 | Automatic recovery | M5 | Pending. Opt-in policy only, no ambiguous/conflicting/inaccessible writes |
-| A30 | Portable data and secrets | M1 | Pending. Data remains in application directory; no plaintext secrets or unexpected cloud calls |
+| A30 | Portable data and secrets | M1 | Partial. Local storage, alias rejection and session locking tested. Secrets and network audit pending |

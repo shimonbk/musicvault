@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <sys:String x:Key="ShellCancelimport">_Cancel import</sys:String>
+    <sys:String x:Key="ShellReady">Ready</sys:String>
+    <sys:String x:Key="ShellMusicVault">MusicVault</sys:String>
+    <sys:String x:Key="ShellProfiles">Profiles</sys:String>
+    <sys:String x:Key="ShellProfilename">Profile name</sys:String>
+    <sys:String x:Key="ShellCreate">_Create</sys:String>
+    <sys:String x:Key="ShellRename">Rename</sys:String>
+    <sys:String x:Key="ShellDuplicate">Duplicate</sys:String>
+    <sys:String x:Key="ShellDelete">Delete</sys:String>
+    <sys:String x:Key="ShellProfileHint">Enter a name above to create, rename or duplicate a profile.</sys:String>
+    <sys:String x:Key="ShellBackupdatabase">Back up database</sys:String>
+    <sys:String x:Key="ShellToggleprofiles">Toggle profiles</sys:String>
+    <sys:String x:Key="ShellCatalogAdd">+ Catalog</sys:String>
+    <sys:String x:Key="ShellCollectionAdd">+ Collection</sys:String>
+    <sys:String x:Key="ShellFillsAdd">+ Fills</sys:String>
+    <sys:String x:Key="ShellMakefirst">Make first</sys:String>
+    <sys:String x:Key="ShellRemoveroot">Remove root</sys:String>
+    <sys:String x:Key="ShellRootList">Storage roots in priority order</sys:String>
+    <sys:String x:Key="ShellRoottype">Root type</sys:String>
+    <sys:String x:Key="ShellFolderPriority">Folder · highest priority first</sys:String>
+    <sys:String x:Key="ShellAvailability">Availability</sys:String>
+    <sys:String x:Key="ShellImportCSVtree">_Import CSV tree</sys:String>
+    <sys:String x:Key="ShellReferencecatalog">Reference catalog</sys:String>
+    <sys:String x:Key="ShellReferencemetadata">Reference metadata</sys:String>
+    <sys:String x:Key="ShellFilename">Filename</sys:String>
+    <sys:String x:Key="ShellBytes">Bytes</sys:String>
+    <sys:String x:Key="ShellChecksum">Checksum</sys:String>
+    <sys:String x:Key="ShellDirectory">Directory</sys:String>
+    <sys:String x:Key="ShellCatalog">Catalog</sys:String>
+    <sys:String x:Key="ShellNext">Next</sys:String>
+    <sys:String x:Key="ShellPrevious">Previous</sys:String>
+    <sys:String x:Key="RestoreDatabase">Restore database</sys:String>
+</ResourceDictionary>

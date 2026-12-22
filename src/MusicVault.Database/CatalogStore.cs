@@ -5,34 +5,16 @@ using System.Globalization;
 namespace MusicVault;
 
 public record CatalogRow(long Id, string Catalog, string Filename, long Bytes, string Checksum, string Directory);
-public sealed class CatalogStore
+public sealed class CatalogStore(Vault vault, long profile, long rootId)
 {
-    readonly string connectionString;
-    public CatalogStore(string path)
+    public long ImportTree(CancellationToken token, Action<string> progress)
     {
-        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        connectionString = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
-        using var db = Open();
-        using var c = db.CreateCommand();
-        c.CommandText = """
- PRAGMA journal_mode=WAL;
- CREATE TABLE IF NOT EXISTS catalog(id INTEGER PRIMARY KEY, root TEXT NOT NULL, source TEXT NOT NULL, filename TEXT NOT NULL, bytes INTEGER NOT NULL, checksum TEXT NOT NULL, directory TEXT NOT NULL);
- CREATE INDEX IF NOT EXISTS ix_source ON catalog(root,source);
- CREATE INDEX IF NOT EXISTS ix_checksum ON catalog(checksum,bytes);
- """;
-        c.ExecuteNonQuery();
-    }
-    SqliteConnection Open()
-    {
-        var c = new SqliteConnection(connectionString);
-        c.Open();
-        return c;
-    }
-    public long ImportTree(string root, CancellationToken token, Action<string> progress)
-    {
-        root = Path.GetFullPath(root);
+        token.ThrowIfCancellationRequested();
+        var root = vault.Roots(profile).Single(r => r.Id == rootId && r.Kind == RootKind.Catalog).Path;
+        if (File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Linked catalog folders cannot be imported.");
         long total = 0;
-        using var db = Open();
+        using var db = vault.Open();
         foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.csv", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false }))
         {
             token.ThrowIfCancellationRequested();
@@ -41,14 +23,14 @@ public sealed class CatalogStore
             using var tx = db.BeginTransaction();
             using var del = db.CreateCommand();
             del.Transaction = tx;
-            del.CommandText = "DELETE FROM catalog WHERE root=$root AND source=$source";
-            del.Parameters.AddWithValue("$root", root);
+            del.CommandText = "DELETE FROM entries WHERE rootId=$root AND source=$source";
+            del.Parameters.AddWithValue("$root", rootId);
             del.Parameters.AddWithValue("$source", relative);
             del.ExecuteNonQuery();
             using var insert = db.CreateCommand();
             insert.Transaction = tx;
-            insert.CommandText = "INSERT INTO catalog(root,source,filename,bytes,checksum,directory) VALUES($root,$source,$name,$bytes,$hash,$dir)";
-            insert.Parameters.AddWithValue("$root", root);
+            insert.CommandText = "INSERT INTO entries(rootId,source,filename,bytes,checksum,directory) VALUES($root,$source,$name,$bytes,$hash,$dir)";
+            insert.Parameters.AddWithValue("$root", rootId);
             insert.Parameters.AddWithValue("$source", relative);
             foreach (var key in new[] { "$name", "$bytes", "$hash", "$dir" })
                 insert.Parameters.Add(new SqliteParameter(key, null));
@@ -71,15 +53,22 @@ public sealed class CatalogStore
                 insert.ExecuteNonQuery();
                 total++;
             }
+            token.ThrowIfCancellationRequested();
+            if (line == 0)
+                throw new InvalidDataException($"{relative}: empty catalog");
             tx.Commit();
         }
         return total;
     }
     public List<CatalogRow> Page(long after, int size = 250)
     {
-        using var db = Open();
+        using var db = vault.Open();
         using var c = db.CreateCommand();
-        c.CommandText = "SELECT id,source,filename,bytes,checksum,directory FROM catalog WHERE id>$id ORDER BY id LIMIT $size";
+        c.CommandText = "SELECT id,source,filename,bytes,checksum,directory FROM entries WHERE rootId=$root AND rootId IN (SELECT id FROM roots WHERE profile=$profile AND kind='Catalog') AND id>$id ORDER BY id LIMIT $size";
+        if (size is < 1 or > 1000)
+            throw new ArgumentOutOfRangeException(nameof(size));
+        c.Parameters.AddWithValue("$profile", profile);
+        c.Parameters.AddWithValue("$root", rootId);
         c.Parameters.AddWithValue("$id", after);
         c.Parameters.AddWithValue("$size", size);
         using var r = c.ExecuteReader();

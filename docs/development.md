@@ -8,14 +8,9 @@ Keep WPF on .NET 10 for the Windows shell. Keep storage independent of WPF so te
 
 Use local SQLite with WAL for the preview. Validate migrations, backup consistency and large indexes before relying on it for persistent collections. Treat all imported paths as untrusted metadata. Future filesystem changes require a separate reviewed plan, revalidation and a durable journal. Keep tests on synthetic files.
 
-## Next pull requests
+## M1 foundation
 
-1. Add a portable data directory service and dependency injection at startup. Test a writable directory, denied access and an existing database. Surface a clear failure before starting any job.
-2. Introduce schema versions, a migration from the preview table, backup and restore tests. Preserve existing rows and roll back interrupted migrations.
-3. Scope catalog keys and queries to profiles. Test two profiles that use identical paths, switch profiles and reopen the database.
-4. Move window state into a view model. Add dark and light resources, keyboard navigation and a DPI smoke test.
-
-These are the remaining M1 foundations. Keep the sample import and rollback tests green on each change.
+See [review and verification](review-m1.md) for implemented behavior, safety rules and remaining validation. Next, implement M2 parser previews and mapping with synthetic fixtures.
 
 ## Later milestones
 
