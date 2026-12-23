@@ -2,6 +2,8 @@
 
 The initial baseline uses the 0.1 source preview and the v1.0 requirements revision dated 2026-12-22. The full requirements document stays outside version control.
 
+M10 adds the [release build and installer](review-m10.md). See the [architecture and traceability map](architecture.md).
+
 ## Architecture decisions
 
 Keep WPF on .NET 10 for the Windows shell. Keep storage independent of WPF so tests can exercise real SQLite transactions without a window. MusicVault.Catalog owns the streaming parser and path resolver. MusicVault.Database owns SQLite persistence. Add shared models and policies to MusicVault.Core when they have consumers.

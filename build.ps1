@@ -9,7 +9,7 @@ try {
     if ($LASTEXITCODE) { throw 'Restore failed' }
     dotnet build MusicVault.sln -c Release --no-restore
     if ($LASTEXITCODE) { throw 'Build failed' }
-    dotnet test MusicVault.sln -c Release --no-build
+    ./test.ps1 -SkipBuild
     if ($LASTEXITCODE) { throw 'Tests failed' }
     if ($Run) {
         dotnet run --project src/MusicVault.Desktop -c Release --no-build

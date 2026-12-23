@@ -7,7 +7,7 @@ namespace MusicVault;
 public static class Headless
 {
     public const string Help = """
-        MusicVault • use dotnet MusicVault.Desktop.dll COMMAND
+        MusicVault • use MusicVault.exe COMMAND or dotnet MusicVault.Desktop.dll COMMAND
         profiles list
         roots list --profile NAME
         catalog import --profile NAME --root ID

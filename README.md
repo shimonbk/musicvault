@@ -1,10 +1,16 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M9 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M10 preview imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+
+## Run the Windows x64 preview
+
+Open the latest successful [Windows build on main](https://github.com/shimonbk/musicvault/actions/workflows/windows.yml) and download the MusicVault-win-x64 artifact. Extract the outer bundle and compare the files to SHA256SUMS.txt. Choose the per-user setup program or extract the full portable ZIP into a new local writable folder and run **MusicVault.exe**. Both include the .NET runtime. This preview is unsigned. Archive features require a separate 64-bit 7-Zip installation.
+
+Start with the [user manual](docs/manual.md). See [release notes](docs/release-notes.md), [architecture and migration history](docs/architecture.md), [build and test evidence](docs/review-m10.md) and [remaining checks](docs/acceptance.md).
 
 ## Run the development build
 
-Use a writable local folder on Windows x64 with PowerShell and the .NET 10 SDK. Archive processing and the archive tests require the [64-bit 7-Zip distribution](https://www.7-zip.org/download.html) version 26.06 or newer in Program Files. From the repository root run the following commands. The first restore requires NuGet access.
+Use a writable local folder on Windows x64 with PowerShell and the .NET 10.0.405 SDK. Archive processing and the archive tests require the [64-bit 7-Zip distribution](https://www.7-zip.org/download.html) version 26.06 or newer in Program Files. From the repository root run the following commands. The first restore requires NuGet access.
 
 ~~~powershell
 .\build.ps1

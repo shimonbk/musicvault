@@ -151,7 +151,7 @@
       "musicvault.archives": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Recovery": "[1.0.0, )"
+          "MusicVault.Recovery": "[0.10.0-preview.1, )"
         }
       },
       "musicvault.catalog": {
@@ -161,17 +161,17 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.16, )",
-          "MusicVault.Archives": "[1.0.0, )",
-          "MusicVault.Catalog": "[1.0.0, )",
-          "MusicVault.Matching": "[1.0.0, )",
-          "MusicVault.Recovery": "[1.0.0, )",
-          "MusicVault.Scanner": "[1.0.0, )"
+          "MusicVault.Archives": "[0.10.0-preview.1, )",
+          "MusicVault.Catalog": "[0.10.0-preview.1, )",
+          "MusicVault.Matching": "[0.10.0-preview.1, )",
+          "MusicVault.Recovery": "[0.10.0-preview.1, )",
+          "MusicVault.Scanner": "[0.10.0-preview.1, )"
         }
       },
       "musicvault.desktop": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Database": "[1.0.0, )"
+          "MusicVault.Database": "[0.10.0-preview.1, )"
         }
       },
       "musicvault.matching": {
@@ -180,8 +180,8 @@
       "musicvault.recovery": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Matching": "[1.0.0, )",
-          "MusicVault.Scanner": "[1.0.0, )"
+          "MusicVault.Matching": "[0.10.0-preview.1, )",
+          "MusicVault.Scanner": "[0.10.0-preview.1, )"
         }
       },
       "musicvault.scanner": {
@@ -190,6 +190,13 @@
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "System.IO.Hashing": "[10.0.16, )"
         }
+      }
+    },
+    "net10.0-windows7.0/win-x64": {
+      "SQLitePCLRaw.lib.e_sqlite3": {
+        "type": "Transitive",
+        "resolved": "2.1.14",
+        "contentHash": "h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g=="
       }
     }
   }

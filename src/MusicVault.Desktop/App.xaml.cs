@@ -4,11 +4,15 @@ namespace MusicVault;
 
 public partial class App : Application
 {
+    // The installer checks for the presence of this handle. Independent portable
+    // copies can still run concurrently and use their own database locks.
+    readonly Mutex installerGuard = new(false, "MusicVault.33A85A8A.Running");
     System.IO.FileStream? session;
 
     protected override void OnExit(ExitEventArgs e)
     {
         session?.Dispose();
+        installerGuard.Dispose();
         base.OnExit(e);
     }
 

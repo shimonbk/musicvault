@@ -32,7 +32,7 @@ public record Schedule(Guid Id, string Name, long Root, ScanMode Mode, string Al
     static string Exe(string directory)
     {
         if (File.Exists(Path.Combine(directory, "coreclr.dll")))
-            return Path.Combine(directory, "MusicVault.Desktop.exe");
+            return Path.Combine(directory, File.Exists(Path.Combine(directory, "MusicVault.exe")) ? "MusicVault.exe" : "MusicVault.Desktop.exe");
         return Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet.exe"));
     }
     string Command(long profile, string directory) => Path.GetFileName(Exe(directory)) == "dotnet.exe" ?
@@ -85,7 +85,7 @@ public record Schedule(Guid Id, string Name, long Root, ScanMode Mode, string Al
         dynamic task = folder.GetTask(TaskName);
         dynamic actions = task.Definition.Actions;
         if (actions.Count != 1 || (string)actions.Item(1).Arguments != Command(profile, (string)actions.Item(1).WorkingDirectory) ||
-            Path.GetFileName((string)actions.Item(1).Path) is not ("MusicVault.Desktop.exe" or "dotnet.exe"))
+            Path.GetFileName((string)actions.Item(1).Path) is not ("MusicVault.exe" or "MusicVault.Desktop.exe" or "dotnet.exe"))
             throw new IOException("Task definition changed. Review in Windows Task Scheduler.");
         return task;
     }
