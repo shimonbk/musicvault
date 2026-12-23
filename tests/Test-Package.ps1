@@ -84,7 +84,10 @@ if ($Installer) {
         $token = [guid]::NewGuid().ToString('N')
         Set-Content "$data/DbBackups/keep.txt" $token
         $before = (Get-FileHash "$data/musicvault.db").Hash
+        # Prove the upgrade really replaces an earlier program file.
+        Set-Content "$target/Build.txt" 'Test baseline'
         Invoke-TestProcess $setup $silent
+        if ((Get-FileHash "$target/Build.txt").Hash -ne (Get-FileHash "$appDir/Build.txt").Hash) { throw 'Upgrade did not refresh program files' }
         if ((Get-FileHash "$data/musicvault.db").Hash -ne $before -or (Get-Content "$data/DbBackups/keep.txt") -ne $token) { throw 'Upgrade changed Data' }
         if ((Get-FileHash "$target/MusicVault.exe").Hash -ne (Get-FileHash "$appDir/MusicVault.exe").Hash) { throw 'Installed binary mismatch' }
         Test-Application $target

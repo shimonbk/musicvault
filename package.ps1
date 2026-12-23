@@ -79,7 +79,16 @@ try {
         }
         if (!$Compiler) { throw 'Supply -Compiler with the path to Inno Setup 6 ISCC.exe.' }
         $Compiler = (Resolve-Path -LiteralPath $Compiler).Path
-        $compilerVersion = (Get-Item $Compiler).VersionInfo.FileVersion
+        # ISCC.exe can report 0.0.0.0 in its Windows file metadata.
+        # Query the actual compiler engine via a no-output setup script.
+        $probe = Join-Path $stage 'version.iss'
+        @('[Setup]','AppName=MusicVault','AppVersion=1','DefaultDirName={localappdata}\MusicVault','Output=no') |
+            Set-Content -Encoding ascii $probe
+        $banner = & $Compiler $probe | Out-String
+        if ($LASTEXITCODE -or $banner -notmatch 'Compiler engine version:[^\r\n]*?(\d+\.\d+\.\d+)') {
+            throw "Unable to identify Inno Setup engine. $banner"
+        }
+        $compilerVersion = $Matches[1]
     }
     "MusicVault $version | $commit | SDK $(dotnet --version) | PowerShell $($PSVersionTable.PSVersion) | ISCC $compilerVersion" |
         Tee-Object -FilePath "$payload/Build.txt"
