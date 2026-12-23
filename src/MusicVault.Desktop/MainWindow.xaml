@@ -50,7 +50,7 @@
  <DockPanel>
   <Border DockPanel.Dock="Bottom" Background="{DynamicResource Sidebar}" Padding="14,6">
    <DockPanel>
-    <Button DockPanel.Dock="Right" x:Name="Stop" Click="Cancel" IsEnabled="False" Content="{DynamicResource ShellCancelimport}"/>
+    <Button DockPanel.Dock="Right" x:Name="Stop" Click="Cancel" IsEnabled="False" Content="{DynamicResource ShellCancelWork}"/>
     <TextBlock x:Name="ResourcesLabel" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="6,0" />
     <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" Text="{DynamicResource ShellReady}"/>
    </DockPanel>
@@ -241,7 +241,11 @@
       </WrapPanel>
       <TextBlock Text="Use Ctrl+F in the explorer to find files. Right-click a table to show, hide or copy columns. Shift-click explorer headers to sort by more than one column." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
       <TextBlock Text="Database" Margin="0,24,0,7" FontSize="17" FontWeight="SemiBold"/>
-      <WrapPanel><Button Click="Backup" Content="{DynamicResource ShellBackupdatabase}"/><Button Click="Restore" Content="{DynamicResource RestoreDatabase}"/></WrapPanel>
+      <WrapPanel><Button Click="Backup" Content="{DynamicResource ShellBackupdatabase}"/><Button Click="Restore" Content="{DynamicResource RestoreDatabase}"/>
+       <Button Click="CheckDatabase" Content="{DynamicResource CheckDatabaseLabel}"/>
+       <Button Click="CheckDatabase" Tag="Export" Content="{DynamicResource ExportHealthLabel}"/>
+      </WrapPanel>
+      <TextBlock x:Name="HealthLabel" Margin="0,6" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" AutomationProperties.LiveSetting="Polite"/>
       <TextBlock Text="Profile settings" Margin="0,24,0,7" FontSize="17" FontWeight="SemiBold"/>
       <WrapPanel IsEnabled="{Binding HasProfile}">
        <Button Content="{DynamicResource SavePreferences}" Click="ExportSettings"/>

@@ -105,7 +105,7 @@
      </StackPanel>
     </Expander>
     <DockPanel Margin="0,0,0,4">
-    <Button DockPanel.Dock="Right" Content="Next" Click="Next"/>
+    <Button DockPanel.Dock="Right" x:Name="NextPage" Content="Next" Click="Next"/>
     <Button DockPanel.Dock="Right" Content="Previous" Click="Previous"/>
     <TextBlock DockPanel.Dock="Right" x:Name="PageNumber" VerticalAlignment="Center" Margin="8,0"/>
     <ComboBox x:Name="Filter" Width="155" SelectionChanged="FilterChanged" AutomationProperties.Name="Results filter"/>

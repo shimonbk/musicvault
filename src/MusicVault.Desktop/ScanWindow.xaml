@@ -51,9 +51,11 @@
       <TextBlock Text="Exclude names or globs, separated by ;" Margin="0,8,0,0"/>
       <TextBox x:Name="Ignore" AutomationProperties.Name="Exclusion patterns"/>
       <CheckBox Content="Exclude hidden and system items" x:Name="HiddenItems"/>
+      <TextBlock Text="Performance"/>
+      <ComboBox x:Name="Performance" AutomationProperties.Name="Scan performance" ToolTip="Balanced adjusts readers to throughput, memory, CPU and queue pressure. Manual uses the exact count below."/>
       <DockPanel>
        <ComboBox DockPanel.Dock="Right" x:Name="Readers" Width="70" AutomationProperties.Name="Readers"/>
-       <TextBlock Text="Parallel readers per root" VerticalAlignment="Center"/>
+       <TextBlock Text="Manual readers per root" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock Text="Algorithms" FontSize="16" Margin="0,8,0,0" FontWeight="SemiBold"/>
       <TextBlock Text="Blank uses the active catalog requirements. Enter IDs separated by commas to override." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>

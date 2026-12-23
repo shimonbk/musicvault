@@ -10,7 +10,7 @@ public enum ScanMode
     Quick, Full, Incremental, Force, SmartFills, IndexFills
 }
 public record ScanOptions(long RootId, ScanMode Mode, string[] Algorithms, string Relative = "", string Exclude = "",
-    bool SkipHidden = false, int Workers = 2, long CatalogRoot = 0, string CatalogScope = "", long Checkpoint = 0);
+    bool SkipHidden = false, int Workers = 2, long CatalogRoot = 0, string CatalogScope = "", long Checkpoint = 0, PerformanceMode Performance = PerformanceMode.Manual);
 public record FileStamp(string Identity, long Size, long Created, long Modified);
 public record ScanItem(string Relative, string? Error = null, bool Excluded = false);
 public record CachedDigest(byte[] Bytes, long Origin);
@@ -147,6 +147,8 @@ public static class ScanFiles
 
     static SafeFileHandle Open(string path, bool content)
     {
+        // Extended-length Win32 paths require backslashes even when the caller mixed separators.
+        path = path.Replace('/', '\\');
         string native = path.StartsWith(@"\\?\") ? path : path.StartsWith(@"\\") ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
         // No FILE_WRITE_DATA or FILE_APPEND_DATA. FILE_WRITE_ATTRIBUTES is solely for the
         // per-handle no-access-time-update sentinel. Never restore timestamps after a read.

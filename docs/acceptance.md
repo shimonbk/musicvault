@@ -10,8 +10,8 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A04 | Incremental add/change/move/delete/offline/cancel | M2 | SkipForceMoveMissingAndOffline and InvalidRowsAreDiagnosedAndCancellationIsAtomic cover local fixtures. NAS testing pending |
 | A05 | Alternative/all-required conflicting editions | M2 | RequiredConflictsAndAlternativeSelection covers required scope and conflicts. M4 checks per-edition observations and selected-edition totals |
 | A06 | All hash algorithms and detection | M3 | [M3](review-m3.md) covers all 31 default providers, variable BLAKE2 examples, ambiguous fields, overrides and cache keys. More large-file and external interoperability testing remains |
-| A07 | 5M expected entries | M9 | Pending. Import/match without memory exhaustion, record metrics |
-| A08 | 20M indexed entries | M9 | Pending. Stable database, paged UI, measured p95 filters and memory |
+| A07 | 5M expected entries | M9 | [M9 scale run](review-m9.md) records production import and matching on 5M generated catalog entries |
+| A08 | 20M indexed entries | M9 | [M9 index](review-m9.md) combines 5M physical records and 15M listed archive entries. Measured paging covers indexed views |
 | A09 | Unchanged and modified files | M3 | [Scanner tests](../tests/MusicVault.Tests/ScannerTests.cs) cover changed files, locked files, forced rehash with preserved timestamps and partial cache hits |
 | A10 | CRC-only with different size | M4 | [ChecksumOnlyWithDifferentSizeIsReviewOnly](../tests/MusicVault.Tests/MatchingTests.cs) verifies discovery and blocked source selection |
 | A11 | Rename, move, both, case-only | M5 | RecoveryPreservesBytesMetadataAndUndoes and RecoverySwapsTwoNamesAndRestoresBoth cover execution and undo |
@@ -22,15 +22,15 @@ The milestone column identifies the main verification phase. See [M2 test cases]
 | A16 | Archive matrix | M6 | [Archive matrix](review-m6.md) covers generated ZIP, ZIP64, 7z and pinned RAR fixtures. See listed gaps |
 | A17 | Incorrect password/missing part/corrupt archive | M6 | ArchiveEncryption, ArchiveMatrixUpstream, ArchiveMissingLastSplitVolume and ArchiveChangedAfterPreviewIsNeverPublished cover distinct states |
 | A18 | Malicious paths/archive expansion | M6 | ArchiveLimitsAndTraversal, ArchiveExpansionCancellationAndCleanup and ArchiveRejectsDevicePathsStreamsAndLinks cover refusal and cleanup |
-| A19 | NAS disconnect during scan/copy | M9 | Offline local root and explicit checkpoint restart covered. Real NAS disconnect testing pending |
-| A20 | Crash at every recovery transition | M5 | Database snapshot restart and rollback at eight replacement transitions. Physical power loss remains open |
-| A21 | Disk full, access denied, changed source, target race | M5 | Locked and changed sources, space guard and competitor race covered. Physical media exhaustion remains open |
+| A19 | NAS disconnect during scan/copy | M9 | Root disappearance during scan and three recovery I/O failures covered. Physical NAS disconnect still open |
+| A20 | Crash at every recovery transition | M5 | [M9 restart suite](review-m9.md) exits at 20 journal points and reconciles twice. Physical power loss still open |
+| A21 | Disk full, access denied, changed source, target race | M5 | Injected database publication failure retains the old scan. Locked and changed files, space guard and target race covered. Physical disk exhaustion still open |
 | A22 | Extras and empty folder cleanup | M5 | RecoveryQuarantineAndFolderCleanupNeverRemoveNewContents and quick-scan refusal |
 | A23 | CSV/XLSX export >1M rows | M8 | [M8 review](review-m8.md) covers 1,048,576-record writer tests, XML row counts, CSV hierarchy and field fidelity |
 | A24 | Generator round trip | M8 | [M8 round trip](review-m8.md) verifies four layouts, two checksums, nesting, exclusions, metadata and cancellation |
 | A25 | Scheduled scan when GUI closed | M8 | [M8 schedule checks](review-m8.md) include a closed-GUI Windows trigger, profile isolation and lock refusal. Sleep, missed starts, NAS and logged-off runs need manual verification |
-| A26 | Windows 10 exact build / Windows 11 | M9 | Pending. Launch, scan, recover fixtures, themes, long paths, portable and installer upgrade |
+| A26 | Windows 10 exact build / Windows 11 | M9 | Windows 11 build 26300.9911 portable startup, lock, themes, scan, long paths and recovery fixtures. Windows 10 build 19045.4894 and installer upgrades still open |
 | A27 | Database backup/restore/migration | M1 | Covered for preview migration, rollback, verified restore, undo and invalid inputs in FoundationTests. Large and interrupted restores pending |
 | A28 | Accessibility / DPI / compact UI | M7 | [M7 review](review-m7.md) covers WPF controls, theme contrast, window bounds and scaled renders. Manual screen reader, keyboard and mixed-monitor checks remain open |
 | A29 | Automatic recovery | M5 | RecoveryAutoRequiresExplicitScopeAndStrongUniqueEvidence and weak digest refusal |
-| A30 | Portable data and secrets | M1 | Partial. Local storage, alias rejection and session locking tested. Secrets and network audit pending |
+| A30 | Portable data and secrets | M1 | [M9 code review](review-m9.md) covers portable locking, path protection, DPAPI, settings and aggregate diagnostics. Independent traffic inspection still open |

@@ -11,12 +11,71 @@ public enum MatchFilter
     Offline, Errors, Extras, RepeatedFiles, Recoverable, CollectionFiles, FillFiles
 }
 
+public sealed partial class Vault
+{
+    // Keep only the most recently requested profile. Validate against the report
+    // token on every read, including after restore, re-scan and source changes.
+    internal sealed record SummaryCache(long Profile, string Version, MatchTotals Totals);
+    internal volatile SummaryCache? LastSummary;
+}
+
 public sealed partial class MatchService
 {
+    const string SummaryKey = "match-summary-v1";
+
+    MatchTotals? CachedTotals(SqliteConnection db, SqliteTransaction tx, string key)
+    {
+        if (vault.LastSummary is { } previous && previous.Profile == profile && previous.Version == key)
+            return previous.Totals;
+        using var lookup = Command(db, tx, "SELECT value FROM ui_preferences WHERE profile=$p0 AND name=$p1", profile, SummaryKey);
+        if (lookup.ExecuteScalar() is not string json)
+            return null;
+        try
+        {
+            var saved = JsonSerializer.Deserialize<Vault.SummaryCache>(json);
+            if (saved?.Profile != profile || saved.Version != key || saved.Totals == null)
+                return null;
+            vault.LastSummary = saved;
+            return saved.Totals;
+        }
+        catch (JsonException) { return null; }
+    }
+
     public MatchTotals? Totals()
     {
         using var db = vault.Open();
-        using var cmd = Command(db, null, """
+        using var tx = db.BeginTransaction(deferred: true);
+        using var version = Command(db, tx, "SELECT token FROM recovery_versions JOIN match_runs USING(profile) WHERE profile=$p0", profile);
+        if (version.ExecuteScalar() is not string key)
+            return null;
+        if (CachedTotals(db, tx, key) is { } cached)
+            return cached;
+        var totals = CalculateTotals(db, tx);
+        tx.Commit();
+        if (totals != null)
+        {
+            var summary = new Vault.SummaryCache(profile, key, totals);
+            vault.LastSummary = summary;
+            // Avoid upgrading the read snapshot or overwriting a newer report.
+            // Cache failures must not make a committed comparison appear to fail.
+            try
+            {
+                using var save = Command(db, null, """
+                    INSERT OR REPLACE INTO ui_preferences
+                    SELECT profile,$p1,$p2 FROM recovery_versions JOIN match_runs USING(profile)
+                    WHERE profile=$p0 AND token=$p3
+                    """, profile, SummaryKey, JsonSerializer.Serialize(summary), key);
+                save.CommandTimeout = 1;
+                save.ExecuteNonQuery();
+            }
+            catch (SqliteException) { }
+        }
+        return totals;
+    }
+
+    MatchTotals? CalculateTotals(SqliteConnection db, SqliteTransaction tx)
+    {
+        using var cmd = Command(db, tx, """
             SELECT s.created,s.raw,count(CASE WHEN e.lookup<>'' THEN 1 END),sum(m.status='Verified'),sum(m.missing),
               sum(m.mismatch),sum(m.correction),sum(m.fills),sum(m.unresolved),
               sum(m.ambiguous),sum(m.duplicate),
@@ -204,7 +263,8 @@ public sealed partial class MatchService
         var policy = Policy(db, null, profile, entry);
         var order = CandidateOrder.Instance;
         SortedSet<Candidate> page = new(order);
-        foreach (var candidate in Discover(db, null, policy, token))
+        using var statements = new Statements(db, null);
+        foreach (var candidate in Discover(statements, policy, token))
         {
             if (after != null && order.Compare(candidate, after) <= 0)
                 continue;
@@ -220,7 +280,8 @@ public sealed partial class MatchService
         using var db = vault.Open();
         using var tx = db.BeginTransaction();
         var policy = Policy(db, tx, profile, entry);
-        var observed = file < 0 ? ArchiveCandidates(db, tx, policy).Single(x => x.Id == file) : Observations(db, tx, "WHERE x.profile=$p0 AND x.id=$p1", profile, file).Single();
+        using var statements = new Statements(db, tx);
+        var observed = file < 0 ? ArchiveCandidates(statements, policy).Single(x => x.Id == file) : Observations(db, tx, "WHERE x.profile=$p0 AND x.id=$p1", profile, file).Single();
         var choice = policy.Evaluate(observed);
         if (choice == null || choice.ReviewOnly || choice.ExactPath || policy.Target.Unavailable)
             throw new InvalidOperationException("Only a different source matching the size and all provided digests can be selected.");

@@ -170,7 +170,7 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
     public ScanProgress Run(ScanOptions options, ScanControl control, Action<ScanProgress>? report = null)
     {
         var root = Roots.Single(x => x.Id == options.RootId);
-        if (options.Workers is < 1 or > 12)
+        if (!Enum.IsDefined(options.Performance) || options.Workers is < 1 or > 12)
             throw new ArgumentException("Choose 1 to 12 readers.");
         if (options.Mode is ScanMode.SmartFills or ScanMode.IndexFills && root.Kind != RootKind.Fills)
             throw new ArgumentException("This mode requires a fills root.");
@@ -201,6 +201,10 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
         {
             Save("Running");
             var identity = ScanFiles.RootIdentity(root.Path);
+            var device = options.Performance == PerformanceMode.Manual ? StorageClass.RotatingOrUnknown : ScanBudget.Detect(root.Path);
+            var budget = new ScanBudget(options.Performance, device, options.Workers);
+            var cache = $"PRAGMA cache_size=-{budget.CacheMiB * 1024 / (budget.Limit + 1)}";
+            Execute(db, cache);
             if (Execute(db, """
                 SELECT count(*) FROM scan_jobs WHERE rootId=$p0 AND state='Completed' AND identity<>$p1
                 """, root.Id, identity) != 0)
@@ -222,13 +226,17 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
                 }
                 finally { queue.CompleteAdding(); }
             });
-            var workers = Enumerable.Range(0, options.Workers).Select(_ => Task.Run(() =>
+            var workers = Enumerable.Range(0, budget.Limit).Select(worker => Task.Run(() =>
             {
                 try
                 {
+                    using var priority = budget.WorkerPriority();
                     using var reader = vault.Open();
+                    Execute(reader, cache);
                     foreach (var item in queue.GetConsumingEnumerable(token))
                     {
+                        control.Check();
+                        using var slot = budget.Acquire(token);
                         control.Check();
                         try
                         {
@@ -284,7 +292,7 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
                         throw new IOException("Scanner worker failed.");
                     if (results.TryTake(out var result, 100, token))
                     {
-                        detail = result.Item.Relative;
+                        detail = $"{options.Performance} • {budget.Active}/{budget.Limit} readers • {result.Item.Relative}";
                         if (result.Item.Excluded)
                             skipped++;
                         else if (result.Item.Error != null)
@@ -298,6 +306,8 @@ public sealed partial class ScanService(Vault vault, long profile, string data)
                     }
                     if (batch.Count >= 128 || clock.ElapsedMilliseconds >= 500)
                         Flush(db, job, batch);
+                    if (!control.Paused)
+                        budget.Observe(Interlocked.Read(ref bytes), queue.Count, results.Count);
                     string next = control.Paused ? "Paused" : "Running";
                     if (next == "Paused" && next != state)
                         Save("Pausing");

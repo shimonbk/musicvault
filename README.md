@@ -1,6 +1,6 @@
 # MusicVault
 
-MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M8 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
+MusicVault is an offline Windows desktop application for auditing collections against reference catalogs. The M9 development build imports CSV catalogs and compares collection and fills indexes against required destinations. It shows verified content, discrepancies, possible replacements, duplicates and extras. Recovery starts with a preview. Confirming a plan can change files on disk.
 
 ## Run the development build
 
@@ -37,6 +37,14 @@ The dashboard shows the active profile’s last report and recent scans. Choose 
 Use **Catalog generator** to preview new CSV catalogs. **Reports** exports spreadsheet-safe CSV, exact CSV, XLSX or missing catalogs. Choose a **new output folder** outside library roots. Use **Schedules** for manual and unattended scans. **Settings** has a separate export for display, reader and explorer preferences.
 
 See the [M8 user guide, CLI and review](docs/review-m8.md) for examples, scheduling permissions, output formats and known limits.
+
+## Performance and diagnostics
+
+Under **Scan and jobs**, Balanced adjusts concurrent readers during a scan. Background lowers reader priority. Maximum uses the device limit and Manual uses the selected reader count. The CLI accepts `--performance Background` or `--readers 2` on scan commands. An explicit reader count selects Manual.
+
+Use **Settings → Check integrity** to check SQLite and see database, backup and temporary storage usage. **Export diagnostics** runs the same checks and writes aggregate counts and versions into a new folder outside the library. Large checks can take time.
+
+Run `.\benchmark.ps1` for a disposable smoke test or `.\benchmark.ps1 -Scale` for 5 million references and 20 million index rows. Allow at least 40 GiB free for the full run. See the [M9 measurements and review](docs/review-m9.md) for the workload, verification steps and limits.
 
 ## Backup and restore
 

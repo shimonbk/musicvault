@@ -83,7 +83,7 @@ public sealed partial class Vault
         if (Schema(candidate).Replace("\r\n", "\n") != Schema(reference).Replace("\r\n", "\n"))
             throw new InvalidDataException("This backup does not match the MusicVault schema.");
         Verify(candidate);
-        Execute(candidate, "DELETE FROM ui_preferences WHERE name='schedules'; DELETE FROM archive_passwords; DELETE FROM archive_settings; DELETE FROM recovery_rules; UPDATE recovery_batches SET state='Archived' WHERE state IN ('Planned','Completed','CopiedNotMoved','Running','Undoing')");
+        Execute(candidate, "DELETE FROM ui_preferences WHERE name IN ('schedules','match-summary-v1'); DELETE FROM archive_passwords; DELETE FROM archive_settings; DELETE FROM recovery_rules; UPDATE recovery_batches SET state='Archived' WHERE state IN ('Planned','Completed','CopiedNotMoved','Running','Undoing')");
         if ((long)Scalar(candidate, "SELECT count(*) FROM preferences WHERE light IN (0,1)")! != 1 ||
             (long)Scalar(candidate, "SELECT count(*) FROM profiles WHERE active=1")! !=
             Math.Min(1L, (long)Scalar(candidate, "SELECT count(*) FROM profiles")!) ||
@@ -94,7 +94,9 @@ public sealed partial class Vault
     public sealed class RestorePlan : IDisposable
     {
         readonly Vault owner;
+        readonly PathPins stagingPins = new();
         readonly string staged;
+        bool ownsStage;
         readonly SqliteConnection candidate;
         bool used;
         public long Profiles
@@ -126,12 +128,14 @@ public sealed partial class Vault
             }.ToString());
             try
             {
+                stagingPins.Pin(directory.FullName);
                 // Only closed, standalone snapshots are accepted. Never open the user's source for writing.
                 using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
                     if (input.Length < 512 || new[] { "-wal", "-shm", "-journal" }.Any(s => File.Exists(source + s)))
                         throw new InvalidDataException("Choose a complete, closed backup without database sidecars.");
                     using var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    ownsStage = true;
                     input.CopyTo(output);
                 }
                 candidate.Open();
@@ -156,6 +160,7 @@ public sealed partial class Vault
             using var live = owner.Open();
             // SQLite's online backup API commits the destination as one transaction.
             candidate.BackupDatabase(live);
+            owner.LastSummary = null;
             owner.sessionPasswords.Clear();
             return previous;
         }
@@ -164,7 +169,15 @@ public sealed partial class Vault
         {
             used = true;
             candidate.Dispose();
-            File.Delete(staged);
+            try
+            {
+                if (ownsStage)
+                {
+                    File.Delete(staged);
+                    ownsStage = false;
+                }
+            }
+            finally { stagingPins.Dispose(); }
         }
     }
 

@@ -42,9 +42,9 @@ public sealed partial class MatchService
         notes.Add($"Archive index · {complete} verified containers · {incomplete + changed.Count} incomplete or changed. Missing refers only to the destination. Refresh archives separately.");
     }
 
-    IEnumerable<Observation> ArchiveCandidates(SqliteConnection db, SqliteTransaction? tx, MatchPolicy policy)
+    IEnumerable<Observation> ArchiveCandidates(Statements statements, MatchPolicy policy)
     {
-        using var cmd = Command(db, tx, """
+        var cmd = statements.Bind("""
             SELECT -e.id,e.chain,e.size,e.digests,r.priority,s.id FROM archive_hashes h JOIN archive_entries e ON e.id=h.entry
             JOIN archive_sets s ON s.id=e.container JOIN roots r ON r.id=s.root
             WHERE r.profile=$p0 AND h.algorithm=$p1 AND h.digest=$p2 AND e.state='Verified' AND s.state='Verified'

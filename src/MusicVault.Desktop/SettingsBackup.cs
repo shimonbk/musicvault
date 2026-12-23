@@ -30,7 +30,7 @@ public record SettingsBackup(int Version, bool Light, DesktopLayout Desktop, Sca
         if (data is not { Version: 1, Desktop.Font: 12 or 13 or 14 or 15 or 16 or 18 } ||
             data.Desktop.Bounds.Values.Any(p => p == null || p.Width is < 1 or > 100000 || p.Height is < 1 or > 100000) ||
             data.Desktop.Grids.Values.Any(g => g == null || g.Any(c => c == null || c.Width < 0)) ||
-            data.Readers is { } r && (!Enum.IsDefined(r.Mode) || r.Workers is not (1 or 2 or 4 or 6 or 8 or 12)) ||
+            data.Readers is { } r && (!Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Performance) || r.Workers is not (1 or 2 or 4 or 6 or 8 or 12)) ||
             data.Explorer is { } e && (Invalid(e.Current) || e.Saved.Values.Any(Invalid)))
             throw new InvalidDataException("Invalid or incompatible settings.");
         return data;

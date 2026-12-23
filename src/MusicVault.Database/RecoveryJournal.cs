@@ -105,7 +105,7 @@ public sealed partial class Vault
             new RecoveryBatch(Extract(db, items, work, token), (_, _, _) => { }).Validate(pins, token);
             return Report(id);
         }
-        public RecoveryResult Undo(Guid id) => Run(id, true, false, false, false, default, null);
+        public RecoveryResult Undo(Guid id, Action<string>? observe = null) => Run(id, true, false, false, false, default, observe);
 
         void Invalidate(SqliteConnection db, IEnumerable<RecoveryItem> items)
         {

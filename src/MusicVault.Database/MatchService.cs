@@ -33,6 +33,29 @@ public sealed partial class MatchService(Vault vault, long profile)
         return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
+    // Commands are private to one run. Readers close before a statement is rebound.
+    sealed class Statements(SqliteConnection db, SqliteTransaction? tx) : IDisposable
+    {
+        readonly Dictionary<string, SqliteCommand> prepared = [];
+        public SqliteCommand Bind(string sql, params object[] values)
+        {
+            if (!prepared.TryGetValue(sql, out var command))
+            {
+                command = Command(db, tx, sql, values);
+                prepared.Add(sql, command);
+            }
+            else
+                for (int i = 0; i < values.Length; i++)
+                    command.Parameters[i].Value = values[i];
+            return command;
+        }
+        public void Dispose()
+        {
+            foreach (var cmd in prepared.Values)
+                cmd.Dispose();
+        }
+    }
+
     static string Fold(string path) => path.Normalize().ToUpperInvariant();
 
     List<Coverage> Index(SqliteConnection db, SqliteTransaction tx, List<StorageRoot> roots, List<string> notes, CancellationToken token)
@@ -124,30 +147,33 @@ public sealed partial class MatchService(Vault vault, long profile)
 
     IEnumerable<Observation> Observations(SqliteConnection db, SqliteTransaction? tx, string condition, params object[] args)
     {
-        return ReadFiles(db, tx, "match_files x JOIN scan_files f ON f.id=x.id " + condition, args);
+        using var local = new Statements(db, tx);
+        foreach (var row in ReadFiles(local, "match_files x JOIN scan_files f ON f.id=x.id " + condition, args))
+            yield return row;
     }
 
-    IEnumerable<Observation> ReadFiles(SqliteConnection db, SqliteTransaction? tx, string from, params object[] args)
+    IEnumerable<Observation> ReadFiles(Statements statements, string from, params object[] args)
     {
-        using var cmd = Command(db, tx, ObservationSql + " " + from, args);
-        cmd.Parameters.AddWithValue("$version", Checksums.Version);
+        var cmd = statements.Bind(ObservationSql + " " + from, args);
+        if (!cmd.Parameters.Contains("$version"))
+            cmd.Parameters.AddWithValue("$version", Checksums.Version);
         using var r = cmd.ExecuteReader();
         while (r.Read())
             yield return new(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3), r.GetString(4),
                 r.GetInt64(5), r.GetString(6), r.GetInt64(7), r.GetBoolean(8));
     }
 
-    IEnumerable<Candidate> Discover(SqliteConnection db, SqliteTransaction? tx, MatchPolicy policy, CancellationToken token)
+    IEnumerable<Candidate> Discover(Statements statements, MatchPolicy policy, CancellationToken token)
     {
         if (!policy.Resolved)
             yield break;
-        foreach (var entry in ArchiveCandidates(db, tx, policy))
+        foreach (var entry in ArchiveCandidates(statements, policy))
         {
             token.ThrowIfCancellationRequested();
             if (policy.Evaluate(entry) is { } archive)
                 yield return archive;
         }
-        foreach (var file in ReadFiles(db, tx, """
+        foreach (var file in ReadFiles(statements, """
             file_hashes a INDEXED BY ix_hash_find CROSS JOIN match_files x ON x.id=a.file
             JOIN scan_files f ON f.id=x.id WHERE x.profile=$p0 AND a.algorithm=$p1 AND a.digest=$p2 AND a.version=$version
             """, profile, policy.Anchor, Convert.FromHexString(policy.Digest)))
@@ -199,7 +225,7 @@ public sealed partial class MatchService(Vault vault, long profile)
         };
     }
 
-    static string CoverageState(SqliteConnection db, SqliteTransaction tx, List<Coverage> roots, string destination)
+    static string CoverageState(Statements statements, List<Coverage> roots, string destination)
     {
         var owner = roots.Where(r => r.Root.Kind == RootKind.Collection && ScanFiles.IsUnder(r.Root.Path, destination))
             .OrderByDescending(r => r.Root.Path.Length).FirstOrDefault();
@@ -208,10 +234,10 @@ public sealed partial class MatchService(Vault vault, long profile)
         if (owner.State != "Ready")
             return owner.State;
         var relative = Path.GetRelativePath(owner.Root.Path, destination);
-        if (Execute(db, tx, """
+        if (statements.Bind("""
             SELECT 1 FROM scan_events WHERE job=$p0 AND
               ($p1=relative COLLATE NOCASE OR substr($p1,1,length(relative)+1)=relative||'\' COLLATE NOCASE) LIMIT 1
-            """, owner.Job, relative) != 0)
+            """, owner.Job, relative).ExecuteScalar() != null)
             return "Unverified";
         return "Missing";
     }
@@ -223,6 +249,8 @@ public sealed partial class MatchService(Vault vault, long profile)
             throw new ArgumentException("Enter the required algorithm IDs.");
         var roots = vault.Roots(profile);
         using var db = vault.Open();
+        using (var settings = Command(db, null, "PRAGMA cache_size=-65536; PRAGMA temp_store=FILE;"))
+            settings.ExecuteNonQuery();
         using var tx = db.BeginTransaction();
         using var interrupt = token.Register(() => SQLitePCL.raw.sqlite3_interrupt(db.Handle));
         try
@@ -255,6 +283,7 @@ public sealed partial class MatchService(Vault vault, long profile)
                 UPDATE match_files SET reserved=1 WHERE profile=$p0 AND kind='Collection' AND folded IN
                   (SELECT fold_path(destination) FROM required_entries WHERE profile=$p0 AND lookup<>'');
                 """, profile);
+            using var statements = new Statements(db, tx);
             long cursor = 0, total = 0;
             while (true)
             {
@@ -269,7 +298,7 @@ public sealed partial class MatchService(Vault vault, long profile)
                 foreach (var target in batch)
                 {
                     token.ThrowIfCancellationRequested();
-                    Classify(db, tx, coverage, Reconcile(db, tx, target, token), options, token);
+                    Classify(statements, coverage, Reconcile(db, tx, target, token), options, token);
                     cursor = target.Entry;
                     total++;
                 }
@@ -294,7 +323,7 @@ public sealed partial class MatchService(Vault vault, long profile)
         return Totals()!;
     }
 
-    void Classify(SqliteConnection db, SqliteTransaction tx, List<Coverage> roots, Expectation target, MatchOptions options, CancellationToken token)
+    void Classify(Statements statements, List<Coverage> roots, Expectation target, MatchOptions options, CancellationToken token)
     {
         var policy = new MatchPolicy(target, options);
         var flags = new List<string>();
@@ -306,15 +335,15 @@ public sealed partial class MatchService(Vault vault, long profile)
             flags.Add("Unmapped");
         if (!policy.Resolved)
             flags.Add("Check required digests or mapping");
-        var direct = target.Lookup.Length == 0 ? [] : Observations(db, tx,
-            "WHERE x.profile=$p0 AND x.kind='Collection' AND x.folded=$p1 ORDER BY x.path=$p2 DESC",
+        var direct = target.Lookup.Length == 0 ? [] : ReadFiles(statements,
+            "match_files x JOIN scan_files f ON f.id=x.id WHERE x.profile=$p0 AND x.kind='Collection' AND x.folded=$p1 ORDER BY x.path=$p2 DESC",
             profile, Fold(target.Destination), target.Destination)
             .Where(f => string.Equals(target.Normalize ? f.Path.Normalize() : f.Path,
                 target.Normalize ? target.Destination.Normalize() : target.Destination,
                 target.Sensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
         var actual = direct.FirstOrDefault();
         bool conflict = target.Conflict || direct.Length > 1;
-        string state = target.Lookup == "" || actual != null ? "Unverified" : CoverageState(db, tx, roots, target.Destination);
+        string state = target.Lookup == "" || actual != null ? "Unverified" : CoverageState(statements, roots, target.Destination);
         if (actual != null)
         {
             var verification = policy.Verify(actual);
@@ -327,11 +356,11 @@ public sealed partial class MatchService(Vault vault, long profile)
         if (!policy.Resolved && state == "Missing")
             state = "Unverified";
         var summary = new CandidateSummary(policy);
-        foreach (var candidate in Discover(db, tx, policy, token))
+        foreach (var candidate in Discover(statements, policy, token))
         {
             summary.Add(candidate);
             if (candidate.Source == "Collection" && !candidate.ReviewOnly)
-                Execute(db, tx, "INSERT OR IGNORE INTO referenced VALUES($p0)", candidate.File.Id);
+                statements.Bind("INSERT OR IGNORE INTO referenced VALUES($p0)", candidate.File.Id).ExecuteNonQuery();
         }
         if (policy.Resolved)
             flags.Add("Required " + policy.Required);
@@ -361,13 +390,13 @@ public sealed partial class MatchService(Vault vault, long profile)
         if (best?.File.Reserved == true && best.File.Id != actual?.Id)
             flags.Add("Source required elsewhere");
         var proposed = best == null ? "" : Proposal(best, actual);
-        Execute(db, tx, """
+        statements.Bind("""
             INSERT INTO match_results(entry,profile,status,flags,memberships,actual,chosen,candidates,missing,
                 correction,fills,duplicate,ambiguous,unresolved,preview,evidence,mismatch,recoverable)
             VALUES($p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8,$p9,$p10,$p11,$p12,$p13,$p14,$p15,$p16,$p17)
             """, target.Entry, profile, state, string.Join(" · ", flags), target.Memberships, (object?)actual?.Id ?? DBNull.Value,
                 (object?)best?.File.Id ?? DBNull.Value, summary.Count, missing, correctable, summary.Fill, summary.Compatible > 1,
-                conflict || summary.Ambiguous, state != "Verified" && best == null, proposed, JsonSerializer.Serialize(target), mismatch, best != null && summary.Fill);
+                conflict || summary.Ambiguous, state != "Verified" && best == null, proposed, JsonSerializer.Serialize(target), mismatch, best != null && summary.Fill).ExecuteNonQuery();
     }
 
     static string Proposal(Candidate candidate, Observation? actual)

@@ -6,7 +6,7 @@ namespace MusicVault;
 
 public partial class ScanWindow : Window
 {
-    public record ReaderSettings(int Workers, string Algorithms, string Ignore, bool Hidden, ScanMode Mode);
+    public record ReaderSettings(int Workers, string Algorithms, string Ignore, bool Hidden, ScanMode Mode, PerformanceMode Performance = PerformanceMode.Manual);
     sealed record Choice(string Label, StorageRoot[] Roots);
     readonly ScanService service;
     readonly long catalogRoot;
@@ -39,6 +39,9 @@ public partial class ScanWindow : Window
             (scope.Length == 0 ? selected!.Path : scope);
         Readers.ItemsSource = new[] { 1, 2, 4, 6, 8, 12 };
         Readers.SelectedItem = 2;
+        Performance.ItemsSource = Enum.GetValues<PerformanceMode>();
+        Performance.SelectionChanged += (_, _) => Readers.IsEnabled = Performance.SelectedItem is PerformanceMode.Manual;
+        Performance.SelectedItem = PerformanceMode.Balanced;
         Available.Text = string.Join(", ", Checksums.Algorithms) + "\nVariable output examples: BLAKE2B/256, BLAKE2S/128";
         Mode.ItemsSource = Enum.GetValues<ScanMode>();
         var prefs = service.Database.Preference<ReaderSettings>("readers", service.ProfileId);
@@ -46,6 +49,8 @@ public partial class ScanWindow : Window
         {
             if (Readers.Items.Contains(prefs.Workers))
                 Readers.SelectedItem = prefs.Workers;
+            if (Enum.IsDefined(prefs.Performance))
+                Performance.SelectedItem = prefs.Performance;
             Manual.Text = prefs.Algorithms;
             Ignore.Text = prefs.Ignore;
             HiddenItems.IsChecked = prefs.Hidden;
@@ -55,7 +60,7 @@ public partial class ScanWindow : Window
         {
             try
             {
-                service.Database.SavePreference("readers", new ReaderSettings((int)Readers.SelectedItem, Manual.Text, Ignore.Text, HiddenItems.IsChecked == true, (ScanMode)Mode.SelectedItem), service.ProfileId);
+                service.Database.SavePreference("readers", new ReaderSettings((int)Readers.SelectedItem, Manual.Text, Ignore.Text, HiddenItems.IsChecked == true, (ScanMode)Mode.SelectedItem, (PerformanceMode)Performance.SelectedItem), service.ProfileId);
             }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Scan settings"); }
         };
@@ -113,7 +118,7 @@ public partial class ScanWindow : Window
             return;
         }
         var events = Events.IsChecked == true;
-        Checkpoint.Text = $"Scope   {job.Options.Relative} {job.Options.CatalogScope}   ·   {job.Options.Workers} readers   ·   Checkpoint {(job.Options.Checkpoint == 0 ? "none" : job.Options.Checkpoint)}   ·   {job.Detail}";
+        Checkpoint.Text = $"Scope   {job.Options.Relative} {job.Options.CatalogScope}   ·   {job.Options.Performance} • {job.Options.Workers} manual readers   ·   Checkpoint {(job.Options.Checkpoint == 0 ? "none" : job.Options.Checkpoint)}   ·   {job.Detail}";
         try
         {
             var rows = await Task.Run(() => service.Page(job.Id, after, events));
@@ -187,7 +192,7 @@ public partial class ScanWindow : Window
             if (jobs.Any(j => ScanFiles.IsUnder(choice.Roots.Single(x => x.Id == j.RootId).Path, root.Path)))
                 continue;
             jobs.Add(new(root.Id, mode, manual, Subpath.Text.Trim(), Ignore.Text, HiddenItems.IsChecked == true,
-                (int)Readers.SelectedItem, node, node == 0 ? "" : catalogScope));
+                (int)Readers.SelectedItem, node, node == 0 ? "" : catalogScope, Performance: (PerformanceMode)Performance.SelectedItem));
         }
         if (jobs.Count == 0)
         {

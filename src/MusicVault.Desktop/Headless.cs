@@ -11,7 +11,7 @@ public static class Headless
         profiles list
         roots list --profile NAME
         catalog import --profile NAME --root ID
-        scan | fills scan --profile NAME [--root ID] [--mode Incremental] [--algorithms CRC32,SHA256] [--relative PATH]
+        scan | fills scan --profile NAME [--root ID] [--mode Incremental] [--algorithms CRC32,SHA256] [--relative PATH] [--performance Balanced] [--readers 2]
         match --profile NAME
         jobs status --profile NAME
         report export --profile NAME --out NEW_FOLDER [--kind Files] [--format Xlsx] [--filter Missing] [--search TEXT] [--root CATALOG_ID]
@@ -127,9 +127,16 @@ public static class Headless
                         var root = Id();
                         var algorithms = Take("algorithms");
                         var relative = Take("relative");
+                        if (!Enum.TryParse<PerformanceMode>(Take("performance", "Balanced"), true, out var performance) || !Enum.IsDefined(performance))
+                            throw new ArgumentException("Invalid performance mode.");
+                        var readers = Take("readers");
+                        if (readers != "")
+                            performance = PerformanceMode.Manual;
+                        if (!int.TryParse(readers == "" ? "2" : readers, out int workers) || workers is < 1 or > 12)
+                            throw new ArgumentException("Choose 1 to 12 readers.");
                         Validate();
                         vault.InterruptAbandonedJobs();
-                        return Scan(vault, pId, root, mode, algorithms, relative, command == "fills scan", output.WriteLine, token);
+                        return Scan(vault, pId, root, mode, algorithms, relative, command == "fills scan", output.WriteLine, token, performance, workers);
                     case "report export":
                         var report = new ReportOptions(Take("out"), Choice(ReportKind.Files), Choice(ReportFormat.SpreadsheetCsv), Choice(MatchFilter.All), Take("search"), Take("encoding", "utf-8"), CatalogRoot: Id());
                         Validate();
@@ -157,7 +164,7 @@ public static class Headless
         catch (Exception ex) { Log(ex.Message); return 1; }
     }
 
-    public static int Scan(Vault vault, long profile, long root, ScanMode mode, string algorithms, string relative, bool fills, Action<string> log, CancellationToken token)
+    public static int Scan(Vault vault, long profile, long root, ScanMode mode, string algorithms, string relative, bool fills, Action<string> log, CancellationToken token, PerformanceMode performance = PerformanceMode.Balanced, int workers = 2)
     {
         var service = vault.Scans(profile);
         var targets = service.Roots.Where(r => (root == 0 || r.Id == root) && (!(fills || mode is ScanMode.IndexFills or ScanMode.SmartFills) || r.Kind == RootKind.Fills)).OrderBy(r => r.Path.Length).ToList();
@@ -176,7 +183,7 @@ public static class Headless
             if (covered.Any(path => ScanFiles.IsUnder(path, r.Path)))
                 continue;
             covered.Add(r.Path);
-            var job = service.Run(new(r.Id, mode, ids, relative), control);
+            var job = service.Run(new(r.Id, mode, ids, relative, Workers: workers, Performance: performance), control);
             log($"Root {r.Id} • job {job.Job} • {job.State} • {job.Files} files • {job.Errors} errors • {job.Detail}");
             token.ThrowIfCancellationRequested();
             if (job.State != "Completed" || job.Errors > 0)

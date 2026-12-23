@@ -86,7 +86,7 @@ public partial class MainWindow : Window
             await Task.Run(work);
             Status.Text = success;
         }
-        catch (OperationCanceledException) { Status.Text = "Cancelled. Previously committed catalogs retained."; }
+        catch (OperationCanceledException) { Status.Text = "Cancelled. Previously committed data retained."; }
         catch (Exception ex) { Status.Text = ex.Message; }
         finally
         {
@@ -310,6 +310,34 @@ public partial class MainWindow : Window
         await Run(model.ToggleTheme);
         ApplyTheme();
     }
+    async void CheckDatabase(object sender, RoutedEventArgs e)
+    {
+        string? folder = null;
+        if (sender is Button { Tag: "Export" })
+        {
+            var picker = new OpenFolderDialog { Title = "Save aggregate diagnostics without paths, names or passwords" };
+            if (picker.ShowDialog(this) != true)
+                return;
+            folder = Path.Combine(picker.FolderName, $"MusicVault health {DateTime.Now:yyyyMMdd-HHmmss}");
+        }
+        using var source = cancellation = new CancellationTokenSource();
+        HealthLabel.Text = "Checking SQLite integrity and storage…";
+        Stop.IsEnabled = true;
+        string result = "";
+        try
+        {
+            await Run(() =>
+            {
+                var health = model.Database.Health(source.Token);
+                if (folder != null)
+                    model.Database.SaveDiagnostics(folder, health, source.Token);
+                result = health.Summary + (folder == null ? "" : " • Saved to " + folder);
+            });
+            HealthLabel.Text = result == "" ? Status.Text : result;
+        }
+        finally { Stop.IsEnabled = false; cancellation = null; }
+    }
+
     async void Backup(object sender, RoutedEventArgs e)
     {
         string? target = null;

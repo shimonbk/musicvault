@@ -20,4 +20,5 @@ jobs:
           }
           ./tests/Get-ArchiveFixtures.ps1 (Join-Path $env:RUNNER_TEMP 'mv-fixtures')
           ./build.ps1
+          ./benchmark.ps1 -SkipBuild
         shell: pwsh

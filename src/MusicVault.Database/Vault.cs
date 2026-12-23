@@ -137,7 +137,9 @@ public sealed partial class Vault
     public string Backup()
     {
         using var db = Open();
-        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(path)!, "DbBackups"));
+        using var pins = new PathPins();
+        pins.Pin(BackupDirectory, true);
+        var folder = new DirectoryInfo(BackupDirectory);
         if (folder.Attributes.HasFlag(FileAttributes.ReparsePoint))
             throw new IOException("Linked backup directory.");
         var target = Path.Combine(folder.FullName, $"vault-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.db");

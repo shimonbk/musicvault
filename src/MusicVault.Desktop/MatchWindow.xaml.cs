@@ -146,7 +146,14 @@ public partial class MatchWindow : Window
         await Busy(async token =>
         {
             IProgress<long> progress = new Progress<long>(n => { if (active?.Token == token) Notice.Text = $"Compared {n:N0} destinations…"; });
-            totals = await Task.Run(() => service.Run(settings, token, progress.Report), token);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            totals = await Task.Run(() => service.Run(settings, token, n =>
+            {
+                if (timer.ElapsedMilliseconds < 250)
+                    return;
+                timer.Restart();
+                progress.Report(n);
+            }), token);
             treeMode = null;
             saved = settings;
             try
@@ -157,7 +164,7 @@ public partial class MatchWindow : Window
                     totals = await Task.Run(() => service.Recovery.Refresh(settings, token), token);
                 }
             }
-            catch (System.IO.IOException ex) { MessageBox.Show(this, ex.Message, "Automatic recovery"); totals = service.Totals(); }
+            catch (System.IO.IOException ex) { MessageBox.Show(this, ex.Message, "Automatic recovery"); totals = await Task.Run(service.Totals); }
             Summary();
             ResetPages();
             await LoadPage(0);
@@ -183,7 +190,15 @@ public partial class MatchWindow : Window
             selection = await Task.Run(() => service.Select(view, token), token);
             if (treeMode != filter)
             {
-                await LoadBranches(Folders, "", "", token);
+                if (selection.Count <= 10000)
+                    await LoadBranches(Folders, "", "", token);
+                else
+                {
+                    Folders.Items.Clear();
+                    var browse = new Button { Content = filter == MatchFilter.RepeatedFiles ? "Load groups…" : "Load folders…" };
+                    browse.Click += async (_, _) => await Busy(t => LoadBranches(Folders, "", "", t));
+                    Folders.Items.Add(browse);
+                }
                 treeMode = filter;
             }
         }
