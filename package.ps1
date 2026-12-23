@@ -5,7 +5,7 @@ param(
     [string]$Output = (Join-Path $PSScriptRoot 'artifacts/release')
 )
 $ErrorActionPreference = 'Stop'
-$Output = [IO.Path]::GetFullPath($Output)
+$Output = [IO.Path]::GetFullPath($Output, $PWD.Path)
 Push-Location $PSScriptRoot
 try {
     if (!$IsWindows -or ![Environment]::Is64BitOperatingSystem) { throw 'Build on Windows x64.' }
@@ -85,7 +85,7 @@ try {
         Tee-Object -FilePath "$payload/Build.txt"
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, "$bundle/$prefix-win-x64-Portable.zip", 'Optimal', $true)
     if (!$PortableOnly) {
-        & $Compiler /Qp "/DPayload=$payload" "/DDestination=$bundle" "/DReleaseVersion=$version" installer/MusicVault.iss
+        & $Compiler /Q "/DPayload=$payload" "/DDestination=$bundle" "/DReleaseVersion=$version" installer/MusicVault.iss
         if ($LASTEXITCODE -or !(Test-Path "$bundle/$prefix-win-x64-Setup.exe")) { throw 'Setup compilation failed' }
     }
     Get-ChildItem $bundle -File | Sort-Object Name | ForEach-Object {
