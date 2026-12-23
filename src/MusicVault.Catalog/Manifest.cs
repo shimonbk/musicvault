@@ -71,7 +71,7 @@ public static class Manifest
         var indexes = Enumerable.Range(0, fields.Length).ToArray();
         var names = indexes.Where(i => Path.HasExtension(fields[i]) && !fields[i].Contains('\\') && !fields[i].Contains('/')).ToList();
         var sizes = indexes.Where(i => long.TryParse(fields[i], NumberStyles.None, CultureInfo.InvariantCulture, out _)).ToList();
-        var hashes = indexes.Where(i => fields[i].Contains(':') ||
+        var hashes = indexes.Where(i => fields[i].Contains(':') && !CatalogPaths.DrivePath(fields[i]) ||
             (Lengths.ContainsValue(fields[i].Length) && fields[i].All(Uri.IsHexDigit) && !sizes.Contains(i))).ToList();
         if (names.Count != 1 || sizes.Count != 1 || hashes.Count != 1 || new[] { names[0], sizes[0], hashes[0] }.Distinct().Count() != 3)
             return defaults;

@@ -209,6 +209,74 @@ public sealed class MilestoneTwoTests : IDisposable
     }
 
     [Fact]
+    public void DriveDirectoryUnderSelectedRootKeepsSpellingAndStripsRootOnce()
+    {
+        var roots = new Dictionary<long, string> { [7] = @"D:\Music" };
+        var path = CatalogPaths.Resolve("list.csv", @"d:/MUSIC/Artist/Album/", "song.flac", new(), roots);
+        Assert.Equal(@"Artist\Album\song.flac", path.Relative);
+        Assert.Equal(@"D:\Music\Artist\Album\song.flac", path.Display);
+        Assert.Equal("song.flac", CatalogPaths.Resolve("list.csv", @"D:\Music", "song.flac", new(), roots).Relative);
+        roots[7] = @"D:\";
+        Assert.Equal("song.flac", CatalogPaths.Resolve("list.csv", @"D:\", "song.flac", new(), roots).Relative);
+    }
+
+    [Fact]
+    public void DriveCsvPreviewAndImportPreserveTheOriginalDirectory()
+    {
+        const string input = @"D:\Archive\Music\Sample Artist\Album\Disc 1\";
+        var roots = new Dictionary<long, string> { [7] = @"D:\Archive\Music" };
+        using var csv = new MemoryStream(Encoding.UTF8.GetBytes($"{input},song.flac,42,1234abcd"));
+        var preview = Manifest.Read(csv, "test.csv", new(), roots, default);
+        Assert.Empty(preview.Errors);
+        var parsed = Assert.Single(preview.Rows);
+        Assert.Equal(input, parsed.Directory);
+        Assert.Equal(@"Sample Artist\Album\Disc 1\song.flac", parsed.Path.Relative);
+        Assert.Equal(input + "song.flac", parsed.Path.Display);
+
+        Write("old.csv", $"song.flac,42,1234abcd,{input}");
+        var options = new ImportOptions(Rules: @"D:\Archive => Wrong" + "\n" + @"D:\Archive\Music\ =>");
+        var mapped = Assert.Single(store.Preview("old.csv", options, default).Rows);
+        Assert.Equal(Path.Combine(temp, "Music", parsed.Path.Relative), mapped.Path.Display);
+        Run(new() { ["*"] = options });
+        var row = Assert.Single(store.Page(0));
+        Assert.Equal(input, row.Directory);
+        Assert.Equal(mapped.Path.Display, row.Destination);
+        Assert.Equal(1, Run().Skipped);
+        Assert.False(Directory.Exists(Path.Combine(temp, "Music")));
+    }
+
+    [Fact]
+    public void AbsoluteCsvPrefixesRespectExplicitCollectionSelection()
+    {
+        var roots = new Dictionary<long, string> { [1] = @"D:\Music", [2] = @"E:\Media" };
+        Destination Resolve(ImportOptions options) =>
+            CatalogPaths.Resolve("list.csv", @"D:\Music\Album\", "song.flac", options, roots);
+        Assert.Throws<InvalidDataException>(() => Resolve(new()));
+        Assert.Throws<InvalidDataException>(() => Resolve(new(Destination: 2)));
+        Assert.Equal(@"D:\Music\Album\song.flac", Resolve(new(Destination: 1)).Display);
+        Assert.Equal(@"E:\Media\Library\Album\song.flac", Resolve(new(Rules: @"D:\Music => 2|Library")).Display);
+        Assert.Throws<InvalidDataException>(() => Resolve(new(Rules: @"D:\Music => 2|..\outside")));
+        Assert.Throws<InvalidDataException>(() => Resolve(new(Rules: @"D:\Music => 2|C:\outside")));
+        Assert.Throws<InvalidDataException>(() => Resolve(new(Rules: @"D:\Music => 99|")));
+    }
+
+    [Theory]
+    [InlineData(@"D:\Music2\Album\")]
+    [InlineData(@"D:\Music\..\outside")]
+    [InlineData(@"D:\Music\Album:stream")]
+    [InlineData(@"D:\Music\CON")]
+    [InlineData(@"D:\Music\\Album")]
+    [InlineData(@"D:Music\Album")]
+    [InlineData(@"D:")]
+    [InlineData(@"\\?\D:\Music\Album")]
+    [InlineData(@"\\server\Music\Album")]
+    public void DriveCsvNeverBypassesValidation(string directory)
+    {
+        var roots = new Dictionary<long, string> { [1] = @"D:\Music" };
+        Assert.Throws<InvalidDataException>(() => CatalogPaths.Resolve("list.csv", directory, "song.flac", new(), roots));
+    }
+
+    [Fact]
     public void RestoreM2SnapshotRetainsMembershipAndRules()
     {
         Write("track.csv");

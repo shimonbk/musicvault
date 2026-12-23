@@ -45,6 +45,7 @@
        <StackPanel Grid.Column="1"><TextBlock Text="Collection root"/><ComboBox x:Name="Target" DisplayMemberPath="Value" SelectedValuePath="Key" AutomationProperties.Name="Collection root"/></StackPanel>
       </Grid>
       <TextBlock Text="Prefix rules, one per line   ·   input => output   or   input => root ID|output" TextWrapping="Wrap"/>
+      <TextBlock Text="Full drive paths must be under the selected root. To replace an old base folder with that root, enter D:\OldMusic =&gt;" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
       <TextBox x:Name="RulesBox" AcceptsReturn="True" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Path rules"/>
       <WrapPanel Margin="0,0,0,8">
        <CheckBox x:Name="Sensitive" Content="Case sensitive" Foreground="{DynamicResource Ink}" Margin="0,0,18,0"/>

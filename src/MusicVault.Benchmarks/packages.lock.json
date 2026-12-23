@@ -60,7 +60,7 @@
       "musicvault.archives": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Recovery": "[0.10.0-preview.1, )"
+          "MusicVault.Recovery": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.catalog": {
@@ -70,17 +70,17 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.16, )",
-          "MusicVault.Archives": "[0.10.0-preview.1, )",
-          "MusicVault.Catalog": "[0.10.0-preview.1, )",
-          "MusicVault.Matching": "[0.10.0-preview.1, )",
-          "MusicVault.Recovery": "[0.10.0-preview.1, )",
-          "MusicVault.Scanner": "[0.10.0-preview.1, )"
+          "MusicVault.Archives": "[0.10.0-preview.2, )",
+          "MusicVault.Catalog": "[0.10.0-preview.2, )",
+          "MusicVault.Matching": "[0.10.0-preview.2, )",
+          "MusicVault.Recovery": "[0.10.0-preview.2, )",
+          "MusicVault.Scanner": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.desktop": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Database": "[0.10.0-preview.1, )"
+          "MusicVault.Database": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.matching": {
@@ -89,8 +89,8 @@
       "musicvault.recovery": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Matching": "[0.10.0-preview.1, )",
-          "MusicVault.Scanner": "[0.10.0-preview.1, )"
+          "MusicVault.Matching": "[0.10.0-preview.2, )",
+          "MusicVault.Scanner": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.scanner": {

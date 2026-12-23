@@ -1,4 +1,6 @@
-# MusicVault 0.10.0-preview.1
+# MusicVault 0.10.0-preview.2
+
+The catalog importer now accepts drive-qualified directories under the selected collection root and a final directory separator. Use a source prefix rule for a relocated collection. Original CSV fields are preserved. No music files are opened during import.
 
 Windows x64 evaluation build. Unsigned. Use disposable copies of music for acceptance testing.
 

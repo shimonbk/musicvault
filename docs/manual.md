@@ -16,6 +16,8 @@ MusicVault creates **Data** alongside the executable. A portable copy and an ins
 1. Create and select a profile. Each profile has its own catalogs, collections and fills.
 2. Open **Catalogs and roots**. Add **samples** as a catalog, then select **Import CSV tree**. Review the preview and mapping, check the entire root, and import. The demo contains 50 references and no music files.
 3. Add a separate disposable collection folder. Map CSV directories to the intended collection. Inspect resulting destination paths. Never point test recovery at your real collection.
+   If the CSV contains full drive paths, add the collection root **before** importing. Choose **Csv** and select that root. For `D:\Music\Artist\Album\`, selecting `D:\Music` keeps `Artist\Album`. If your library has moved to a different folder, select the new collection root and enter `D:\Music =>` under **Prefix rules**. Preview the destination before importing.
+
 4. Add optional fills folders containing possible sources. Adjust root priority. A fills root supplies candidates and does not count toward collection completeness.
 
 ## Scan and compare

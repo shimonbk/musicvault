@@ -24,8 +24,8 @@
       "musicvault.recovery": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Matching": "[0.10.0-preview.1, )",
-          "MusicVault.Scanner": "[0.10.0-preview.1, )"
+          "MusicVault.Matching": "[0.10.0-preview.2, )",
+          "MusicVault.Scanner": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.scanner": {

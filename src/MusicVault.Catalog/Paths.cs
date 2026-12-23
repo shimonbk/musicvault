@@ -40,17 +40,85 @@ public static class CatalogPaths
         return parts;
     }
 
+    internal static bool DrivePath(string path) =>
+        path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/';
+
+    // Validate before normalizing. GetFullPath would otherwise erase traversal.
+    // A drive designator is permitted only in the input, never in a mapped suffix.
+    static string[] DirectoryParts(string path)
+    {
+        if (path.Length == 0)
+            return [];
+        bool drive = DrivePath(path);
+        if (path.Length >= 2 && path[1] == ':' && !drive)
+            throw new InvalidDataException(@"Drive-relative directory. Use a full path such as D:\Music or a relative folder.");
+        var tail = drive ? path[3..] : path;
+        if (tail.Length > 1 && tail[^1] is '\\' or '/')
+            tail = tail[..^1];
+        var parts = Parts(tail);
+        return drive ? [char.ToUpperInvariant(path[0]) + ":", .. parts] : parts;
+    }
+
     public static Destination Resolve(string source, string directory, string name, ImportOptions options,
         IReadOnlyDictionary<long, string> roots)
     {
         if (Parts(name).Length != 1)
             throw new InvalidDataException("Expected a single filename");
-        var csv = Parts(directory);
+        var csv = DirectoryParts(directory);
         var parent = Parts(Path.GetDirectoryName(source) ?? "");
         var comparer = options.CaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
         string Normalize(string s) => options.Normalize ? s.Normalize(NormalizationForm.FormC) : s;
         bool Same(IEnumerable<string> a, IEnumerable<string> b) =>
             a.Select(Normalize).SequenceEqual(b.Select(Normalize), comparer);
+        var target = options.Destination ?? (roots.Count == 1 ? roots.Keys.Single() : (long?)null);
+        var rules = options.Rules.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        bool Map(ref string[] segments, bool absolute)
+        {
+            int best = -1;
+            string? replacement = null;
+            bool conflict = false;
+            foreach (var line in rules)
+            {
+                var pair = line.Split("=>", StringSplitOptions.TrimEntries);
+                if (pair.Length != 2)
+                    throw new InvalidDataException("Use input => output or input => rootId|output");
+                if (DrivePath(pair[0]) != absolute)
+                    continue;
+                var prefix = DirectoryParts(pair[0]);
+                if (prefix.Length < best || !Same(prefix, segments.Take(prefix.Length)))
+                    continue;
+                conflict = prefix.Length == best;
+                best = prefix.Length;
+                replacement = pair[1];
+            }
+            if (replacement == null)
+                return false;
+            if (conflict)
+                throw new InvalidDataException("Conflicting mapping prefixes");
+            var output = replacement.Split('|', StringSplitOptions.TrimEntries);
+            if (output.Length > 2)
+                throw new InvalidDataException("Invalid mapping target");
+            if (output.Length == 2)
+                target = long.TryParse(output[0], out var id) && roots.ContainsKey(id) ? id :
+                    throw new InvalidDataException("Unknown collection root");
+            segments = [.. Parts(output[^1]), .. segments.Skip(best)];
+            return true;
+        }
+
+        bool remapped = false;
+        if (DrivePath(directory))
+        {
+            remapped = Map(ref csv, true);
+            if (!remapped)
+            {
+                if (target == null || !roots.TryGetValue(target.Value, out var selected))
+                    throw new InvalidDataException("Add or select the collection root for this absolute directory, or map its prefix to a collection root ID.");
+                var prefix = DrivePath(selected) ? DirectoryParts(selected) : [];
+                if (prefix.Length == 0 || !Same(prefix, csv.Take(prefix.Length)))
+                    throw new InvalidDataException($@"Directory “{directory}” is outside “{selected}”. Select the correct collection root or map the original prefix, e.g. D:\OldMusic =>");
+                csv = csv[prefix.Length..];
+            }
+        }
         int overlap = Math.Min(parent.Length, csv.Length);
         while (overlap > 0 && !Same(parent.TakeLast(overlap), csv.Take(overlap)))
             overlap--;
@@ -62,31 +130,9 @@ public static class CatalogPaths
             Layout.Suggest when csv.Length == 0 => parent,
             _ => csv
         };
-        var target = options.Destination ?? (roots.Count == 1 ? roots.Keys.Single() : (long?)null);
-        int best = -1;
-        string[] mapped = parts;
-        foreach (var line in options.Rules.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var pair = line.Split("=>", StringSplitOptions.TrimEntries);
-            if (pair.Length != 2)
-                throw new InvalidDataException("Use input => output or input => rootId|output");
-            var prefix = Parts(pair[0]);
-            if (!Same(prefix, parts.Take(prefix.Length)) || prefix.Length < best)
-                continue;
-            if (prefix.Length == best)
-                throw new InvalidDataException("Conflicting mapping prefixes");
-            var output = pair[1].Split('|', StringSplitOptions.TrimEntries);
-            if (output.Length > 2)
-                throw new InvalidDataException("Invalid mapping target");
-            if (output.Length == 2)
-                target = long.TryParse(output[0], out var id) && roots.ContainsKey(id) ? id :
-                    throw new InvalidDataException("Unknown collection root");
-            else
-                target = options.Destination ?? (roots.Count == 1 ? roots.Keys.Single() : (long?)null);
-            best = prefix.Length;
-            mapped = [.. Parts(output[^1]), .. parts.Skip(best)];
-        }
-        var relative = string.Join('\\', mapped.Append(name));
+        if (!remapped && rules.Length != 0)
+            Map(ref parts, false);
+        var relative = string.Join('\\', parts.Append(name));
         if (target == null || !roots.TryGetValue(target.Value, out var root))
             return new(relative, relative, "", "Choose a collection root");
         var full = Path.GetFullPath(Path.Combine(root, relative));

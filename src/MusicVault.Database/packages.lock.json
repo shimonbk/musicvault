@@ -66,7 +66,7 @@
       "musicvault.archives": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Recovery": "[0.10.0-preview.1, )",
+          "MusicVault.Recovery": "[0.10.0-preview.2, )",
           "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
         }
       },
@@ -79,8 +79,8 @@
       "musicvault.recovery": {
         "type": "Project",
         "dependencies": {
-          "MusicVault.Matching": "[0.10.0-preview.1, )",
-          "MusicVault.Scanner": "[0.10.0-preview.1, )"
+          "MusicVault.Matching": "[0.10.0-preview.2, )",
+          "MusicVault.Scanner": "[0.10.0-preview.2, )"
         }
       },
       "musicvault.scanner": {
