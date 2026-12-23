@@ -68,7 +68,7 @@ try {
     foreach ($file in 'MusicVault.exe','MusicVault.Desktop.dll','coreclr.dll','hostfxr.dll','PresentationFramework.dll','e_sqlite3.dll') {
         if (!(Test-Path -LiteralPath "$payload/$file" -PathType Leaf)) { throw "Missing $file" }
     }
-    if (Get-ChildItem $payload -Force -Recurse | Where-Object { $_.LinkType -or $_.Name -match '^Data$|\.local\.|\.(db|sqlite|pfx|pdb|log)$' }) {
+    if (Get-ChildItem $payload -Force -Recurse | Where-Object { $_.LinkType -or $_.Name -match '^Data$|^(?!System\.Transactions\.Local\.dll$).*\.local\.|\.(db|sqlite|pfx|pdb|log)$' }) {
         throw 'Unexpected files in publish directory'
     }
     $compilerVersion = 'portable-only'
